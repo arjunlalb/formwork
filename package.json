@@ -1,0 +1,23 @@
+{
+  "name": "change-manifest",
+  "version": "0.1.0",
+  "description": "Schema for design-level change manifests: component boundaries, edges, contracts, scenarios. Types/signatures live in code stubs; the manifest holds everything else.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate": "tsx src/cli.ts"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

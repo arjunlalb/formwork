@@ -1,0 +1,21 @@
+import { z } from 'zod';
+
+/** Stable, human-readable identifier, e.g. `JA-S1`, `join-advisor`. Referenced by tests and edges. */
+export const Id = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]*$/, 'ids start with a letter and use [A-Za-z0-9_.-]');
+export type Id = z.infer<typeof Id>;
+
+/** Path relative to the manifest file's directory. Points at a code stub. */
+export const StubRef = z.object({
+  file: z.string().min(1),
+  /** Exported symbol inside `file` (interface, type, function, class, const). */
+  symbol: z.string().min(1),
+});
+export type StubRef = z.infer<typeof StubRef>;
+
+export const Change = z.enum(['add', 'modify', 'remove']);
+export type Change = z.infer<typeof Change>;
+
+export const TestLevel = z.enum(['unit', 'integration', 'contract']);
+export type TestLevel = z.infer<typeof TestLevel>;
+
+export const nonEmpty = <T extends z.ZodType>(t: T) => z.array(t).min(1);
