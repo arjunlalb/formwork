@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "0.1",
+  "id": "short-kebab-id",
+  "title": "",
+  "status": "draft",
+  "intent": "Why this change exists, in one or two sentences.",
+  "scope": { "in": ["what this change does"], "out": ["what it deliberately does not"] },
+  "components": [
+    {
+      "id": "comp-a", "name": "", "kind": "module", "change": "add",
+      "responsibility": "One sentence.",
+      "location": "src/path/in/target/repo.ts",
+      "surface": ["ExportedSymbol"],
+      "stubs": ["stubs/comp-a.ts"]
+    }
+  ],
+  "edges": [],
+  "contracts": [
+    {
+      "id": "c-comp-a", "component": "comp-a",
+      "stub": { "file": "stubs/comp-a.ts", "symbol": "ExportedSymbol" },
+      "summary": "",
+      "preconditions": [], "postconditions": [], "errors": [],
+      "scenarios": [
+        { "id": "X-S1", "name": "", "kind": "happy", "given": "concrete input", "when": "call", "then": "concrete output" }
+      ]
+    }
+  ],
+  "invariants": [],
+  "decisions": [],
+  "risks": [],
+  "openQuestions": []
+}

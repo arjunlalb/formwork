@@ -8,6 +8,9 @@ Draft (v0.1) schema for design-level change records. Used between **plan** and *
 
 **Intended workflow:** explore → design (manifest + stubs) → human review → lock (`approved`) → derive tests from scenarios (red against stubs) → implement → verify drift and spec/test traceability.
 
+## Agent skill
+See `skills/README.md`: symlink `skills/change-manifest` into `~/.claude/skills/` so agents use this for plans and large changes.
+
 ## Try it
 ```bash
 npm install
@@ -22,4 +25,4 @@ npm test && npm run typecheck
 - Verify step: compare real exported surface / import graph to the manifest (ts-morph, dependency-cruiser).
 - Test-plan derivation and `scenario id ↔ test name` traceability check.
 - Rendered review view (component diagram + interface diff).
-- A `~/.claude` skill telling agents when and how to produce a manifest.
+- Skill tuning after the pilot (thresholds, review-summary format).
