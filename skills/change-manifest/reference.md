@@ -1,22 +1,27 @@
-# change-manifest field guide (schema v0.1)
+# change-manifest field guide (schema v0.2)
 
-Source of truth: `src/schema/*.ts` in the change-manifest repo. This is a quick guide.
+Source of truth: `src/schema/*.ts` in the change-manifest repo (every field has a `.describe()`). Quick guide only.
+
+**Required core**: `reviewBrief`, `scope`, `components`. **Defaulted core** (may be empty): `contracts`, `decisions`, `openQuestions`, `reviewFocus`, `assumptions`. **Optional**: `edges`, `stateMachines`, `invariants`, `risks`, `migrations`, `supersedes`, `approval`.
 
 | Section | Purpose | Notes |
 |---|---|---|
-| `schemaVersion` | `"0.1"` | literal; validator rejects others |
-| `id`, `title`, `status` | identity + lifecycle | `draft → in-review → approved → implementing → implemented` (or `superseded`) |
-| `intent`, `scope.in/out` | why + boundaries of the change | `scope.in` ≥ 1 item |
-| `components[]` | units with a boundary | `kind`: module/package/class/function/object/service/type; `change`: add/modify/remove; `surface` = exported names; `stubs` = files defining them (required if `surface` non-empty and not removed); `owner`/`parent` optional |
-| `edges[]` | directed relationships | `kind`: calls/dependsOn/owns/emits/injects; `rule`: allowed/forbidden; `double` only on allowed edges |
-| `contracts[]` | behavior of one stubbed symbol | `stub {file, symbol}` must be in the component's `stubs` and `surface`; pre/postconditions, `errors[]`, `sideEffects[]`, `scenarios[]` |
-| `scenarios[]` (in contract) | concrete Given/When/Then | `kind`: happy/edge/error/regression; `level`: unit/integration/contract; `priority` optional |
-| `stateMachines[]` | lifecycle | `initial` and transition states must be in `states`; transitions may link a `scenario` id |
-| `invariants[]` | must stay true | `enforcement`: test/lint/type/review; `scope` = component ids |
-| `decisions[]` | choice + `alternatives[{option, rejectedBecause}]` | `affects` = any ids |
-| `risks[]` | where bugs are likely/costly | `relatesTo` = any ids |
-| `migrations[]` | compatibility | `breaking`, `affectedConsumers`, optional `scenario` |
-| `nonFunctional[]` | budgets/constraints | only when they matter |
-| `openQuestions[]` | unknowns | `blocking` (default true) blocks `approved` until `resolution` is set |
+| `schemaVersion` | `"0.2"` | literal |
+| `id`, `title`, `status`, `intent` | identity + lifecycle | `draft → in-review → approved → implementing → implemented` (or `superseded`). Only the user approves |
+| `reviewBrief` | the reviewer's entry point | `summary` ≤ 800 chars, `judge` 1–3 items, optional `blastRadius` |
+| `scope` | `in` (≥1) / `out` | boundaries of the change |
+| `components[]` | units with a boundary | `kind`: module/package/class/function/object/service/type; `change`: add/modify/remove; one-sentence `responsibility`; `location`; `stubs` = files defining its types/signatures |
+| `edges[]` | non-obvious relationships | `kind`: calls/dependsOn/owns/emits/injects; `rule`: allowed (default)/forbidden; optional `id`, `note`. Record forbidden rules, not every import |
+| `contracts[]` | behavior of one stubbed symbol | `stub {file, symbol}` (file must be in the component's `stubs`); `guarantees[]` (pre- and postconditions); `errors[{condition, behavior}]`; `sideEffects[]` (non-obvious only); `scenarios[]` max 5 |
+| scenarios | concrete Given/When/Then | `kind`: happy/edge/error/regression; `level`: unit (default)/integration/contract; every declared error needs an error scenario |
+| `stateMachines[]` | lifecycle | states/transitions must reference declared states |
+| `invariants[]` | must stay true | `enforcement`: test/lint/type/review; optional `target`; covers non-functional limits |
+| `decisions[]` | choice + rationale | required `reversibility` (easy/costly); `alternatives` max 2; `affects` = ids |
+| `reviewFocus[]` | where the author is unsure | `target`, `concern`, `confidence` |
+| `assumptions[]` | things taken as true | `status`: verified (needs `evidence`) / unverified |
+| `risks[]` | where bugs are likely/costly | `relatesTo` = ids |
+| `migrations[]` | breaking-only impacts | `affectedConsumers` ≥ 1 |
+| `openQuestions[]` | unknowns | `blocking` (default true) must be resolved before approval |
+| `approval` | written by `approve.sh` only | `{by, at, digest}`; digest covers everything except `status` and `approval`, so any content edit after approval fails validation until re-approved |
 
-Validator checks: unique ids across all sections; all references resolve; stub files exist and export the named symbol; each declared contract error has an error scenario; no self-edges; `approved`+ requires no unresolved blocking questions.
+Validator: unique ids; references resolve; stub files exist and export the symbol; behavior needs scenarios; errors need error scenarios; no self-edges; locked statuses (approved/implementing/implemented) need no blocking questions, an approval record and a matching digest. Warnings: review size > 40 items, unverified assumptions after approval, costly decision with no alternatives.

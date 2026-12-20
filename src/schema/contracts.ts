@@ -30,18 +30,25 @@ export const ErrorBehavior = z
   })
   .describe('A declared failure mode. Each one needs an `error` scenario in the same contract.');
 
+export const MAX_SCENARIOS_PER_CONTRACT = 5;
+
 /** Behavioral contract for one stubbed symbol. The signature itself lives in the stub. */
 export const Contract = z
   .object({
-    id: Id.describe('Unique contract id.'),
+    id: Id.optional().describe('Optional id; only needed if a decision, risk or focus item refers to this contract.'),
     component: Id.describe('Id of the component that owns the symbol.'),
-    stub: StubRef.describe('The stubbed symbol this contract describes. File must be one of the component\'s `stubs` and the symbol in its `surface`.'),
-    summary: z.string().min(1).describe('One-line description of what the symbol promises.'),
-    preconditions: z.array(z.string()).default([]).describe('What callers must guarantee before calling.'),
-    postconditions: z.array(z.string()).default([]).describe('What is guaranteed to hold after a successful call.'),
+    stub: StubRef.describe('The stubbed symbol this contract describes. The file must be one of the component\'s `stubs`.'),
+    guarantees: z
+      .array(z.string())
+      .default([])
+      .describe('What callers must provide and what is guaranteed after a call, as short statements. Put plain signature docs in the stub\'s JSDoc instead.'),
     errors: z.array(ErrorBehavior).default([]).describe('Declared failure modes and how they surface.'),
-    sideEffects: z.array(z.string()).default([]).describe('Observable effects beyond the return value (I/O, mutation, events).'),
-    scenarios: z.array(Scenario).default([]).describe('Concrete examples; the source of the derived test plan.'),
+    sideEffects: z.array(z.string()).default([]).describe('Only effects that are not obvious from the signature (I/O, mutation, events).'),
+    scenarios: z
+      .array(Scenario)
+      .max(MAX_SCENARIOS_PER_CONTRACT)
+      .default([])
+      .describe('Concrete examples that define non-obvious or risky behavior. Capped; the agent derives routine tests itself.'),
   })
   .describe('Behavioral contract for one stubbed symbol. The signature itself lives in the stub, not here.');
 export type Contract = z.infer<typeof Contract>;

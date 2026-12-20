@@ -1,6 +1,6 @@
 # change-manifest
 
-Draft (v0.1) schema for design-level change records. Used between **plan** and **code** for changes that span more than one file.
+Draft (v0.2) schema for design-level change records. Used between **plan** and **code** for changes that span more than one file.
 
 **Hybrid by design**
 - Types and signatures live as real code **stubs** (`stubs/*.ts`), compiler-checked.
@@ -19,7 +19,9 @@ npm test && npm run typecheck
 ```
 
 ## What's implemented
-- Zod schema (`src/schema/`), cross-reference checks (unique ids, edge/contract/state refs, stub file + exported symbol exist, each declared error has an error scenario, no `approved` with blocking questions).
+- Zod schema (`src/schema/`) with review aids: `reviewBrief`, `reviewFocus`, `assumptions`, decision `reversibility`, caps (5 scenarios/contract, 2 alternatives) and a review-size warning.
+- Cross-reference checks (unique ids, edge/contract/state refs, stub file + exported symbol exist, each declared error has an error scenario).
+- Approval lock: `approve` (CLI / `skills/change-manifest/scripts/approve.sh`) records a content digest; any edit after approval fails validation until re-approved. The shipped example is approved, so edit-then-re-approve it.
 
 ## Not yet (pilot first)
 - Verify step: compare real exported surface / import graph to the manifest (ts-morph, dependency-cruiser).

@@ -1,33 +1,38 @@
 {
-  "schemaVersion": "0.1",
+  "schemaVersion": "0.2",
   "id": "short-kebab-id",
   "title": "",
   "status": "draft",
   "intent": "Why this change exists, in one or two sentences.",
+  "reviewBrief": {
+    "summary": "What changes and for whom, for a reviewer who has not read the rest.",
+    "judge": ["The one to three things the reviewer most needs to judge"],
+    "blastRadius": "Who or what is affected if this is wrong."
+  },
   "scope": { "in": ["what this change does"], "out": ["what it deliberately does not"] },
   "components": [
     {
       "id": "comp-a", "name": "", "kind": "module", "change": "add",
       "responsibility": "One sentence.",
       "location": "src/path/in/target/repo.ts",
-      "surface": ["ExportedSymbol"],
       "stubs": ["stubs/comp-a.ts"]
     }
   ],
-  "edges": [],
   "contracts": [
     {
-      "id": "c-comp-a", "component": "comp-a",
+      "component": "comp-a",
       "stub": { "file": "stubs/comp-a.ts", "symbol": "ExportedSymbol" },
-      "summary": "",
-      "preconditions": [], "postconditions": [], "errors": [],
+      "guarantees": [],
+      "errors": [],
       "scenarios": [
         { "id": "X-S1", "name": "", "kind": "happy", "given": "concrete input", "when": "call", "then": "concrete output" }
       ]
     }
   ],
-  "invariants": [],
-  "decisions": [],
-  "risks": [],
-  "openQuestions": []
+  "decisions": [
+    { "id": "X-D1", "choice": "", "rationale": "", "reversibility": "costly", "alternatives": [{ "option": "", "rejectedBecause": "" }] }
+  ],
+  "openQuestions": [],
+  "reviewFocus": [{ "target": "X-D1", "concern": "What you are unsure about", "confidence": "medium" }],
+  "assumptions": []
 }

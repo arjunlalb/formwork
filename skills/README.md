@@ -6,7 +6,7 @@ Agent skills for using change-manifest. Symlink the skill into your Claude confi
 ln -s "$(pwd)/skills/change-manifest" ~/.claude/skills/change-manifest
 ```
 
-The skill's `scripts/validate.sh` finds this repo via the symlink, else `$CHANGE_MANIFEST_HOME`, else `~/Work/harness/change-manifest` (for copy installs). Keep `npm install` done here.
+The skill's `scripts/validate.sh` and `scripts/approve.sh` (both via `_resolve.sh`) find this repo via the symlink, else `$CHANGE_MANIFEST_HOME`, else `~/Work/harness/change-manifest` (for copy installs). Keep `npm install` done here.
 
 Also included: `custom-commit-and-document`, a commit + devlog skill that links the change manifest when one applies.
 

@@ -1,11 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { computeDigest } from './digest';
 import { ChangeManifest } from './schema/manifest';
 
 export interface Issue {
   path: string;
   message: string;
 }
+
+/** Warn when a manifest holds more reviewable items than this: consider splitting the change. */
+export const REVIEW_SIZE_WARN = 40;
+
+const LOCKED = ['approved', 'implementing', 'implemented'];
 
 /** Every id in the manifest, with where it was declared. Used to catch duplicates and dangling refs. */
 function collectIds(m: ChangeManifest) {
@@ -28,14 +34,24 @@ function collectIds(m: ChangeManifest) {
   m.decisions.forEach((x, i) => add(x.id, `decisions[${i}]`));
   m.migrations.forEach((x, i) => add(x.id, `migrations[${i}]`));
   m.risks.forEach((x, i) => add(x.id, `risks[${i}]`));
-  m.nonFunctional.forEach((x, i) => add(x.id, `nonFunctional[${i}]`));
+  m.assumptions.forEach((x, i) => add(x.id, `assumptions[${i}]`));
   m.openQuestions.forEach((x, i) => add(x.id, `openQuestions[${i}]`));
   return { seen, dups };
 }
 
-/** Structural cross-reference checks. Pure: no filesystem. */
-export function crossCheck(m: ChangeManifest): Issue[] {
+/** Number of things a human has to look at. Used for the size warning. */
+export function reviewSize(m: ChangeManifest): number {
+  return (
+    m.components.length + m.edges.length + m.contracts.length + m.stateMachines.length + m.invariants.length +
+    m.decisions.length + m.risks.length + m.migrations.length + m.assumptions.length + m.openQuestions.length +
+    m.contracts.reduce((n, c) => n + c.scenarios.length, 0)
+  );
+}
+
+/** Structural cross-reference checks. Pure: no filesystem. Returns blocking issues and non-blocking warnings. */
+export function crossCheck(m: ChangeManifest): { issues: Issue[]; warnings: Issue[] } {
   const issues: Issue[] = [];
+  const warnings: Issue[] = [];
   const { seen, dups } = collectIds(m);
   issues.push(...dups);
 
@@ -47,34 +63,22 @@ export function crossCheck(m: ChangeManifest): Issue[] {
     if (id && !seen.has(id)) issues.push({ path, message: `unknown id "${id}"` });
   };
 
-  m.components.forEach((c, i) => {
-    if (c.parent) needComponent(c.parent, `components[${i}].parent`);
-    if (c.owner) needComponent(c.owner, `components[${i}].owner`);
-    if (c.change !== 'remove' && c.surface.length > 0 && c.stubs.length === 0)
-      issues.push({ path: `components[${i}]`, message: `"${c.id}" has a public surface but no stubs` });
-  });
-
   m.edges.forEach((e, i) => {
     needComponent(e.from, `edges[${i}].from`);
     needComponent(e.to, `edges[${i}].to`);
     if (e.from === e.to) issues.push({ path: `edges[${i}]`, message: 'self-edge' });
-    if (e.rule === 'forbidden' && e.double)
-      issues.push({ path: `edges[${i}]`, message: '"double" only applies to allowed edges' });
   });
 
-  const stubFilesByComponent = new Map(m.components.map((c) => [c.id, new Set(c.stubs)]));
   m.contracts.forEach((c, i) => {
+    const label = c.id ?? c.stub.symbol;
     needComponent(c.component, `contracts[${i}].component`);
     const comp = m.components.find((x) => x.id === c.component);
-    if (comp && !stubFilesByComponent.get(comp.id)?.has(c.stub.file))
+    if (comp && !comp.stubs.includes(c.stub.file))
       issues.push({ path: `contracts[${i}].stub`, message: `file "${c.stub.file}" is not a stub of component "${c.component}"` });
-    if (comp && !comp.surface.includes(c.stub.symbol))
-      issues.push({ path: `contracts[${i}].stub`, message: `symbol "${c.stub.symbol}" is not in the surface of "${c.component}"` });
-    if (c.scenarios.length === 0 && (c.errors.length > 0 || c.postconditions.length > 0))
-      issues.push({ path: `contracts[${i}]`, message: `"${c.id}" declares behavior but has no scenarios` });
-    // every declared error should be exercised by at least one error scenario
+    if (c.scenarios.length === 0 && (c.errors.length > 0 || c.guarantees.length > 0))
+      issues.push({ path: `contracts[${i}]`, message: `"${label}" declares behavior but has no scenarios` });
     if (c.errors.length > c.scenarios.filter((s) => s.kind === 'error').length)
-      issues.push({ path: `contracts[${i}]`, message: `"${c.id}" has ${c.errors.length} error behaviors but fewer error scenarios` });
+      issues.push({ path: `contracts[${i}]`, message: `"${label}" has ${c.errors.length} error behaviors but fewer error scenarios` });
   });
 
   m.stateMachines.forEach((s, i) => {
@@ -89,17 +93,41 @@ export function crossCheck(m: ChangeManifest): Issue[] {
   });
 
   m.invariants.forEach((x, i) => x.scope.forEach((id, j) => needComponent(id, `invariants[${i}].scope[${j}]`)));
-  m.decisions.forEach((x, i) => x.affects.forEach((id, j) => needAny(id, `decisions[${i}].affects[${j}]`)));
+  m.decisions.forEach((x, i) => {
+    x.affects.forEach((id, j) => needAny(id, `decisions[${i}].affects[${j}]`));
+    if (x.reversibility === 'costly' && x.alternatives.length === 0)
+      warnings.push({ path: `decisions[${i}]`, message: `costly decision "${x.id}" lists no rejected alternatives` });
+  });
   m.risks.forEach((x, i) => x.relatesTo.forEach((id, j) => needAny(id, `risks[${i}].relatesTo[${j}]`)));
-  m.nonFunctional.forEach((x, i) => x.relatesTo.forEach((id, j) => needAny(id, `nonFunctional[${i}].relatesTo[${j}]`)));
   m.migrations.forEach((x, i) => needAny(x.scenario, `migrations[${i}].scenario`));
+  m.reviewFocus.forEach((x, i) => needAny(x.target, `reviewFocus[${i}].target`));
+  m.assumptions.forEach((x, i) => {
+    if (x.status === 'verified' && !x.evidence)
+      issues.push({ path: `assumptions[${i}]`, message: `verified assumption "${x.id}" needs evidence` });
+  });
 
+  const locked = LOCKED.includes(m.status);
   const blocking = m.openQuestions.filter((q) => q.blocking && !q.resolution);
-  const locked: string[] = ['approved', 'implementing', 'implemented'];
-  if (locked.includes(m.status) && blocking.length > 0)
+  if (locked && blocking.length > 0)
     issues.push({ path: 'openQuestions', message: `status "${m.status}" with unresolved blocking questions: ${blocking.map((q) => q.id).join(', ')}` });
 
-  return issues;
+  if (locked) {
+    if (!m.approval) issues.push({ path: 'approval', message: `status "${m.status}" requires an approval record (use the approve command after the user says yes)` });
+    else if (m.approval.digest !== computeDigest(m))
+      issues.push({ path: 'approval.digest', message: 'manifest content changed since approval; re-review and re-approve (or revert)' });
+  } else if (m.approval && m.status !== 'superseded') {
+    warnings.push({ path: 'approval', message: `status "${m.status}" but an approval record exists; content edits after approval need re-approval` });
+  }
+
+  const unverified = m.assumptions.filter((a) => a.status === 'unverified');
+  if (locked && unverified.length > 0)
+    warnings.push({ path: 'assumptions', message: `${unverified.length} unverified assumption(s) at status "${m.status}": ${unverified.map((a) => a.id).join(', ')}` });
+
+  const size = reviewSize(m);
+  if (size > REVIEW_SIZE_WARN)
+    warnings.push({ path: '(root)', message: `review size ${size} items exceeds ${REVIEW_SIZE_WARN}; consider splitting the change into two manifests` });
+
+  return { issues, warnings };
 }
 
 /** Filesystem checks: stub files exist and export the named symbols (textual check; verify step does the real one). */
@@ -120,14 +148,17 @@ export function checkStubs(m: ChangeManifest, manifestDir: string): Issue[] {
   return issues;
 }
 
-export type ValidationResult = { ok: true; manifest: ChangeManifest } | { ok: false; issues: Issue[] };
+export type ValidationResult =
+  | { ok: true; manifest: ChangeManifest; warnings: Issue[] }
+  | { ok: false; issues: Issue[]; warnings: Issue[] };
 
 export function validateManifest(json: unknown, opts: { manifestDir?: string } = {}): ValidationResult {
   const parsed = ChangeManifest.safeParse(json);
   if (!parsed.success)
-    return { ok: false, issues: parsed.error.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message })) };
-  const issues = [...crossCheck(parsed.data), ...(opts.manifestDir ? checkStubs(parsed.data, opts.manifestDir) : [])];
-  return issues.length ? { ok: false, issues } : { ok: true, manifest: parsed.data };
+    return { ok: false, warnings: [], issues: parsed.error.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message })) };
+  const { issues, warnings } = crossCheck(parsed.data);
+  const all = [...issues, ...(opts.manifestDir ? checkStubs(parsed.data, opts.manifestDir) : [])];
+  return all.length ? { ok: false, issues: all, warnings } : { ok: true, manifest: parsed.data, warnings };
 }
 
 export function validateFile(file: string): ValidationResult {

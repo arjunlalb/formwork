@@ -1,140 +1,392 @@
 {
-  "schemaVersion": "0.1",
+  "schemaVersion": "0.2",
   "id": "join-advisor",
   "title": "Schema-based JoinAdvisor library",
   "status": "approved",
   "intent": "Let callers ask which catalog sources can join the selected ones, which ON-key pairs fit, and whether a draft predicate is valid, without a backend call.",
+  "reviewBrief": {
+    "summary": "Adds a pure, schema-based JoinAdvisor library so callers can ask which sources can join, which ON-keys fit, and whether a draft predicate is valid, without a backend call. Hosts may override it via DashboardConfig. The picker UI is not changed.",
+    "judge": [
+      "The JoinAdvisor interface shape (three async methods, validation returned as data)",
+      "Treating empty field lists as unknown and not joinable",
+      "Default advisor stays network-free (forbidden edge to the schema API)"
+    ],
+    "blastRadius": "New exports only; DashboardConfig gains one optional field. No existing behavior changes."
+  },
   "scope": {
-    "in": ["JoinAdvisor interface and DTOs", "heuristic default implementation", "fake for drawer tests", "host override via DashboardConfig"],
-    "out": ["mounting the advisor in the picker UI", "HttpJoinAdvisor and mock-server route", "warning / suggestedJoinType output"]
+    "in": [
+      "JoinAdvisor interface and DTOs",
+      "heuristic default implementation",
+      "fake for drawer tests",
+      "host override via DashboardConfig"
+    ],
+    "out": [
+      "mounting the advisor in the picker UI",
+      "HttpJoinAdvisor and mock-server route",
+      "warning / suggestedJoinType output"
+    ]
   },
   "components": [
     {
-      "id": "advisor-types", "name": "join-advisor.types", "kind": "module", "change": "add",
+      "id": "advisor-types",
+      "name": "join-advisor.types",
+      "kind": "module",
+      "change": "add",
       "responsibility": "Define the JoinAdvisor contract and its request/result DTOs.",
       "location": "src/join/join-advisor.types.ts",
-      "surface": ["JoinAdvisor", "JoinableRequest", "JoinKeyPair", "JoinPredicateDraft", "PredicateValidation", "SourceSnapshot"],
-      "stubs": ["stubs/join-advisor.types.ts"]
+      "stubs": [
+        "stubs/join-advisor.types.ts"
+      ]
     },
     {
-      "id": "schema-advisor", "name": "SchemaJoinAdvisor", "kind": "class", "change": "add",
+      "id": "schema-advisor",
+      "name": "SchemaJoinAdvisor",
+      "kind": "class",
+      "change": "add",
       "responsibility": "Answer join questions from field snapshots already present on the request.",
       "location": "src/join/schema-join-advisor.ts",
-      "surface": ["SchemaJoinAdvisor"],
-      "stubs": ["stubs/schema-join-advisor.ts"]
+      "stubs": [
+        "stubs/schema-join-advisor.ts"
+      ]
     },
     {
-      "id": "fake-advisor", "name": "createFakeJoinAdvisor", "kind": "function", "change": "add",
+      "id": "fake-advisor",
+      "name": "createFakeJoinAdvisor",
+      "kind": "function",
+      "change": "add",
       "responsibility": "Provide a permit-all / deny-all / canned-keys test double.",
       "location": "src/join/fake-join-advisor.ts",
-      "surface": ["createFakeJoinAdvisor", "FakeJoinAdvisorOptions"],
-      "stubs": ["stubs/fake-join-advisor.ts"]
+      "stubs": [
+        "stubs/fake-join-advisor.ts"
+      ]
     },
     {
-      "id": "api-factory", "name": "api-factory", "kind": "module", "change": "modify",
+      "id": "api-factory",
+      "name": "api-factory",
+      "kind": "module",
+      "change": "modify",
       "responsibility": "Resolve the advisor: host override first, else the schema-based default.",
       "location": "src/api/api-factory.ts",
-      "surface": ["getJoinAdvisor", "DashboardConfigJoinAdvisor"],
-      "stubs": ["stubs/api-factory.ts"]
+      "stubs": [
+        "stubs/api-factory.ts"
+      ]
     },
     {
-      "id": "schema-api", "name": "schema API client", "kind": "service", "change": "modify",
+      "id": "schema-api",
+      "name": "schema API client",
+      "kind": "service",
+      "change": "modify",
       "responsibility": "Existing backend schema endpoint; out of scope but must not be called by the advisor.",
       "location": "src/api/schema-api.ts"
     }
   ],
-  "edges": [
-    { "from": "schema-advisor", "to": "advisor-types", "kind": "dependsOn" },
-    { "from": "fake-advisor", "to": "advisor-types", "kind": "dependsOn" },
-    { "from": "api-factory", "to": "schema-advisor", "kind": "injects", "double": "real", "note": "default when no host override" },
-    { "id": "no-network", "from": "schema-advisor", "to": "schema-api", "kind": "calls", "rule": "forbidden", "note": "default advisor answers from request snapshots only" },
-    { "from": "advisor-types", "to": "schema-advisor", "kind": "dependsOn", "rule": "forbidden", "note": "types stay implementation-free" }
-  ],
   "contracts": [
     {
-      "id": "c-joinable", "component": "schema-advisor",
-      "stub": { "file": "stubs/schema-join-advisor.ts", "symbol": "SchemaJoinAdvisor" },
-      "summary": "getJoinableSources: filter candidates joinable with every selected source.",
-      "preconditions": ["selected sources carry field snapshots"],
-      "postconditions": ["a source with an empty field list is never returned", "result preserves candidate order"],
+      "id": "c-joinable",
+      "component": "schema-advisor",
+      "stub": {
+        "file": "stubs/schema-join-advisor.ts",
+        "symbol": "SchemaJoinAdvisor"
+      },
       "errors": [],
       "scenarios": [
-        { "id": "JA-S1", "name": "overlapping exact key is joinable", "kind": "happy",
+        {
+          "id": "JA-S1",
+          "name": "overlapping exact key is joinable",
+          "kind": "happy",
           "given": "selected {runs: [env_id:string]} and candidates {envs: [env_id:string]}",
-          "when": "getJoinableSources is called", "then": "envs is returned", "priority": "high" },
-        { "id": "JA-S2", "name": "disjoint types are not joinable", "kind": "edge",
+          "when": "getJoinableSources is called",
+          "then": "envs is returned",
+          "priority": "high"
+        },
+        {
+          "id": "JA-S2",
+          "name": "disjoint types are not joinable",
+          "kind": "edge",
           "given": "selected {runs: [count:number]} and candidates {envs: [name:string]}",
-          "when": "getJoinableSources is called", "then": "envs is not returned" },
-        { "id": "JA-S3", "name": "empty field list is unknown, not joinable", "kind": "edge",
-          "given": "candidate {envs: []}", "when": "getJoinableSources is called", "then": "envs is not returned", "priority": "high" }
+          "when": "getJoinableSources is called",
+          "then": "envs is not returned"
+        },
+        {
+          "id": "JA-S3",
+          "name": "empty field list is unknown, not joinable",
+          "kind": "edge",
+          "given": "candidate {envs: []}",
+          "when": "getJoinableSources is called",
+          "then": "envs is not returned",
+          "priority": "high"
+        }
+      ],
+      "guarantees": [
+        "selected sources carry field snapshots",
+        "a source with an empty field list is never returned",
+        "result preserves candidate order"
       ]
     },
     {
-      "id": "c-keys", "component": "schema-advisor",
-      "stub": { "file": "stubs/schema-join-advisor.ts", "symbol": "SchemaJoinAdvisor" },
-      "summary": "suggestKeys: rank key pairs exact > similar name > type only.",
-      "postconditions": ["best match first", "only an exact pair is marked for auto-fill"],
+      "id": "c-keys",
+      "component": "schema-advisor",
+      "stub": {
+        "file": "stubs/schema-join-advisor.ts",
+        "symbol": "SchemaJoinAdvisor"
+      },
       "scenarios": [
-        { "id": "JA-S4", "name": "exact outranks similar name", "kind": "happy",
+        {
+          "id": "JA-S4",
+          "name": "exact outranks similar name",
+          "kind": "happy",
           "given": "left {env_id:string, id:string}, right {envId:string, env_id:string}",
-          "when": "suggestKeys is called", "then": "first pair is env_id/env_id with match=exact, second is env_id/envId with match=similar-name", "priority": "high" },
-        { "id": "JA-S5", "name": "type-only match ranks last", "kind": "edge",
-          "given": "left {a:number}, right {b:number}", "when": "suggestKeys is called", "then": "single pair a/b with match=type-only" }
+          "when": "suggestKeys is called",
+          "then": "first pair is env_id/env_id with match=exact, second is env_id/envId with match=similar-name",
+          "priority": "high"
+        },
+        {
+          "id": "JA-S5",
+          "name": "type-only match ranks last",
+          "kind": "edge",
+          "given": "left {a:number}, right {b:number}",
+          "when": "suggestKeys is called",
+          "then": "single pair a/b with match=type-only"
+        }
+      ],
+      "guarantees": [
+        "best match first",
+        "only an exact pair is marked for auto-fill"
       ]
     },
     {
-      "id": "c-validate", "component": "schema-advisor",
-      "stub": { "file": "stubs/schema-join-advisor.ts", "symbol": "SchemaJoinAdvisor" },
-      "summary": "validatePredicate: report missing side, unknown field, type mismatch as data.",
-      "postconditions": ["never rejects for a business-invalid draft"],
+      "id": "c-validate",
+      "component": "schema-advisor",
+      "stub": {
+        "file": "stubs/schema-join-advisor.ts",
+        "symbol": "SchemaJoinAdvisor"
+      },
       "errors": [
-        { "condition": "draft has no right side", "behavior": "valid=false, error code missing-side" },
-        { "condition": "field not in source snapshot", "behavior": "valid=false, error code unknown-field" },
-        { "condition": "left/right types differ", "behavior": "valid=false, error code type-mismatch" }
+        {
+          "condition": "draft has no right side",
+          "behavior": "valid=false, error code missing-side"
+        },
+        {
+          "condition": "field not in source snapshot",
+          "behavior": "valid=false, error code unknown-field"
+        },
+        {
+          "condition": "left/right types differ",
+          "behavior": "valid=false, error code type-mismatch"
+        }
       ],
       "scenarios": [
-        { "id": "JA-S6", "name": "missing side", "kind": "error", "given": "draft with left only", "when": "validatePredicate is called", "then": "valid=false with missing-side; promise resolves" },
-        { "id": "JA-S7", "name": "unknown field", "kind": "error", "given": "draft referencing runs.nope", "when": "validatePredicate is called", "then": "valid=false with unknown-field" },
-        { "id": "JA-S8", "name": "type mismatch", "kind": "error", "given": "left string, right number", "when": "validatePredicate is called", "then": "valid=false with type-mismatch" }
+        {
+          "id": "JA-S6",
+          "name": "missing side",
+          "kind": "error",
+          "given": "draft with left only",
+          "when": "validatePredicate is called",
+          "then": "valid=false with missing-side; promise resolves"
+        },
+        {
+          "id": "JA-S7",
+          "name": "unknown field",
+          "kind": "error",
+          "given": "draft referencing runs.nope",
+          "when": "validatePredicate is called",
+          "then": "valid=false with unknown-field"
+        },
+        {
+          "id": "JA-S8",
+          "name": "type mismatch",
+          "kind": "error",
+          "given": "left string, right number",
+          "when": "validatePredicate is called",
+          "then": "valid=false with type-mismatch"
+        }
+      ],
+      "guarantees": [
+        "never rejects for a business-invalid draft"
       ]
     },
     {
-      "id": "c-factory", "component": "api-factory",
-      "stub": { "file": "stubs/api-factory.ts", "symbol": "getJoinAdvisor" },
-      "summary": "Return host override if set, else the (reused) default.",
-      "postconditions": ["default instance is reused across calls"],
+      "id": "c-factory",
+      "component": "api-factory",
+      "stub": {
+        "file": "stubs/api-factory.ts",
+        "symbol": "getJoinAdvisor"
+      },
       "scenarios": [
-        { "id": "JA-S9", "name": "host override wins", "kind": "happy", "given": "config.joinAdvisor is a fake", "when": "getJoinAdvisor is called", "then": "returns that fake", "level": "integration" },
-        { "id": "JA-S10", "name": "default is reused", "kind": "edge", "given": "no override", "when": "getJoinAdvisor is called twice", "then": "same instance both times" }
+        {
+          "id": "JA-S9",
+          "name": "host override wins",
+          "kind": "happy",
+          "given": "config.joinAdvisor is a fake",
+          "when": "getJoinAdvisor is called",
+          "then": "returns that fake",
+          "level": "integration"
+        },
+        {
+          "id": "JA-S10",
+          "name": "default is reused",
+          "kind": "edge",
+          "given": "no override",
+          "when": "getJoinAdvisor is called twice",
+          "then": "same instance both times"
+        }
+      ],
+      "guarantees": [
+        "default instance is reused across calls"
       ]
     },
     {
-      "id": "c-fake", "component": "fake-advisor",
-      "stub": { "file": "stubs/fake-join-advisor.ts", "symbol": "createFakeJoinAdvisor" },
-      "summary": "Deterministic test double.",
+      "id": "c-fake",
+      "component": "fake-advisor",
+      "stub": {
+        "file": "stubs/fake-join-advisor.ts",
+        "symbol": "createFakeJoinAdvisor"
+      },
       "scenarios": [
-        { "id": "JA-S11", "name": "deny-all returns nothing joinable", "kind": "happy", "given": "mode=deny-all", "when": "getJoinableSources is called", "then": "empty array" }
-      ]
+        {
+          "id": "JA-S11",
+          "name": "deny-all returns nothing joinable",
+          "kind": "happy",
+          "given": "mode=deny-all",
+          "when": "getJoinableSources is called",
+          "then": "empty array"
+        }
+      ],
+      "guarantees": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "JA-D1",
+      "choice": "Treat an empty field list as unknown and not joinable.",
+      "rationale": "Avoids suggesting joins on sources whose schema has not loaded.",
+      "alternatives": [
+        {
+          "option": "treat as joinable",
+          "rejectedBecause": "produces false positives before schema load"
+        }
+      ],
+      "affects": [
+        "JA-S3"
+      ],
+      "reversibility": "costly"
+    },
+    {
+      "id": "JA-D2",
+      "choice": "Return validation errors as data; do not throw.",
+      "rationale": "Invalid drafts are normal UI state, not exceptions.",
+      "alternatives": [
+        {
+          "option": "throw typed errors",
+          "rejectedBecause": "forces try/catch in every UI call site"
+        }
+      ],
+      "affects": [
+        "c-validate"
+      ],
+      "reversibility": "costly"
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "JA-Q1",
+      "question": "Should suggestedJoinType be emitted in a follow-up?",
+      "blocking": false
+    }
+  ],
+  "reviewFocus": [
+    {
+      "target": "JA-D1",
+      "concern": "Empty field list = not joinable may hide sources whose schema is slow to load.",
+      "confidence": "medium"
+    },
+    {
+      "target": "JA-S4",
+      "concern": "snake/camel similar-name normalization may misrank keys.",
+      "confidence": "low"
+    },
+    {
+      "target": "JA-A1",
+      "concern": "Not checked against the real schema loader.",
+      "confidence": "low"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "JA-A1",
+      "statement": "Field snapshots on the request are complete once the schema has loaded.",
+      "status": "unverified"
+    },
+    {
+      "id": "JA-A2",
+      "statement": "DashboardConfig is the only place hosts inject service overrides.",
+      "status": "verified",
+      "evidence": "src/api/api-factory.ts: all other getXxx() factories read DashboardConfig"
+    }
+  ],
+  "edges": [
+    {
+      "from": "api-factory",
+      "to": "schema-advisor",
+      "kind": "injects",
+      "note": "default when no host override"
+    },
+    {
+      "id": "no-network",
+      "from": "schema-advisor",
+      "to": "schema-api",
+      "kind": "calls",
+      "rule": "forbidden",
+      "note": "default advisor answers from request snapshots only"
+    },
+    {
+      "from": "advisor-types",
+      "to": "schema-advisor",
+      "kind": "dependsOn",
+      "rule": "forbidden",
+      "note": "types stay implementation-free"
     }
   ],
   "invariants": [
-    { "id": "JA-I1", "statement": "The default advisor never performs network I/O.", "scope": ["schema-advisor"], "enforcement": "lint" },
-    { "id": "JA-I2", "statement": "AbortSignal is accepted on every method; the default and fake ignore it.", "scope": ["schema-advisor", "fake-advisor"], "enforcement": "type" }
-  ],
-  "decisions": [
-    { "id": "JA-D1", "choice": "Treat an empty field list as unknown and not joinable.",
-      "rationale": "Avoids suggesting joins on sources whose schema has not loaded.",
-      "alternatives": [{ "option": "treat as joinable", "rejectedBecause": "produces false positives before schema load" }],
-      "affects": ["JA-S3"] },
-    { "id": "JA-D2", "choice": "Return validation errors as data; do not throw.",
-      "rationale": "Invalid drafts are normal UI state, not exceptions.",
-      "alternatives": [{ "option": "throw typed errors", "rejectedBecause": "forces try/catch in every UI call site" }],
-      "affects": ["c-validate"] }
+    {
+      "id": "JA-I1",
+      "statement": "The default advisor never performs network I/O.",
+      "scope": [
+        "schema-advisor"
+      ],
+      "enforcement": "lint"
+    },
+    {
+      "id": "JA-I2",
+      "statement": "AbortSignal is accepted on every method; the default and fake ignore it.",
+      "scope": [
+        "schema-advisor",
+        "fake-advisor"
+      ],
+      "enforcement": "type"
+    },
+    {
+      "id": "JA-I3",
+      "statement": "Default advisor methods complete without awaiting any I/O.",
+      "scope": [
+        "schema-advisor"
+      ],
+      "enforcement": "test"
+    }
   ],
   "risks": [
-    { "id": "JA-R1", "description": "Similar-name normalization (snake vs camel) misranks keys.", "severity": "medium", "relatesTo": ["JA-S4"] }
+    {
+      "id": "JA-R1",
+      "description": "Similar-name normalization (snake vs camel) misranks keys.",
+      "severity": "medium",
+      "relatesTo": [
+        "JA-S4"
+      ]
+    }
   ],
-  "openQuestions": [
-    { "id": "JA-Q1", "question": "Should suggestedJoinType be emitted in a follow-up?", "blocking": false }
-  ]
+  "approval": {
+    "by": "Example Reviewer",
+    "at": "2026-12-20T09:01:58.247Z",
+    "digest": "b89251293bfae52570fb8f5da5a4ac91922ba1be917fd6a42d74592487c6fa45"
+  }
 }
