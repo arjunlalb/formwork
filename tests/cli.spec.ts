@@ -5,9 +5,9 @@ import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { draftExample, exampleDir } from './helpers';
 
-const cli = resolve(__dirname, '../src/cli.ts');
+const cli = resolve(__dirname, '../bin/formwork-cli');
 const run = (...args: string[]) => {
-  const r = spawnSync(process.execPath, ['--import', 'tsx', cli, ...args], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
 

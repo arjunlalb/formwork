@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// Launcher: registers the tsx loader so the TypeScript sources run directly, then hands over to the CLI.
+import { register } from 'tsx/esm/api';
+
+register();
+await import('../src/cli.ts');

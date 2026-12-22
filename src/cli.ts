@@ -1,14 +1,36 @@
 import { writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { approveManifest } from './approve';
+import { TARGETS, writeDist, type Target } from './dist';
+import { combined, PACKAGE_ROOT, reference, template } from './instructions';
+import { inventory, listTable } from './inventory';
+import { registerManifest, trackDir, untrack } from './registry';
+import { DEFAULT_PORT, openInBrowser, startViewer } from './viewer/server';
+import { serveStdio } from './mcp';
 import { renderHtml } from './render';
+import { setupPath } from './setup';
+import { deriveTestPlan, testPlanMarkdown } from './testplan';
 import { readJson, validateFile, type Issue } from './validate';
 
-const USAGE = `usage:
-  cli.ts <manifest.json>                        validate
-  cli.ts approve <manifest.json> --by <name>    lock as approved (only after the user says yes)
-  cli.ts render <manifest.json> [--out f.html]  write a self-contained HTML review page`;
+const USAGE = `formwork-cli: design records for multi-file changes
+
+usage:
+  formwork-cli validate <manifest> [--json]          check schema, references, stubs and approval digest (default command)
+  formwork-cli render <manifest> [--out f.html]      write a self-contained HTML review page
+  formwork-cli tests <manifest> [--json]             derive the test plan (scenarios, edges, invariants, transitions)
+  formwork-cli approve <manifest> --by <name>        lock as approved (human step; only after the user says yes)
+  formwork-cli dist [--out dist] [--target t ...]    generate copyable agent instructions; targets: ${TARGETS.join(', ')} (default: all)
+  formwork-cli track <dir...>                        find *.formwork.json under folders and remember them (registry in ~/.formwork)
+  formwork-cli untrack <path...> | --missing         forget manifests or folders (files are never touched)
+  formwork-cli list [--json]                         every tracked manifest with status and health
+  formwork-cli serve [--port ${DEFAULT_PORT}] [--open]         local web viewer for tracked manifests (127.0.0.1 only)
+  formwork-cli setup [--print]                       add formwork-cli to PATH via your shell rc file
+  formwork-cli mcp                                   run the local MCP server over stdio (no network)
+  formwork-cli template | reference | guide          print the starter manifest, field guide, or full authoring guide
+
+exit codes: 0 ok, 1 manifest problems, 2 bad usage`;
 
 /** Exit codes: 0 ok, 1 manifest problems, 2 bad usage. */
 const fail = (code: number, ...lines: string[]): never => {
@@ -22,53 +44,192 @@ let parsed;
 try {
   parsed = parseArgs({
     allowPositionals: true,
-    options: { out: { type: 'string' }, by: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    options: {
+      out: { type: 'string' },
+      by: { type: 'string' },
+      target: { type: 'string', multiple: true },
+      json: { type: 'boolean' },
+      print: { type: 'boolean' },
+      port: { type: 'string' },
+      open: { type: 'boolean' },
+      missing: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
   });
 } catch (e) {
   fail(2, `error: ${(e as Error).message}`, USAGE);
 }
 const { values, positionals } = parsed!;
-if (values.help) {
+if (values.help || positionals[0] === 'help') {
   console.log(USAGE);
   process.exit(0);
 }
 
-const command = ['render', 'approve'].includes(positionals[0] ?? '') ? positionals.shift() : 'validate';
-const file = positionals[0];
-if (!file || positionals.length > 1) fail(2, USAGE);
-const path = resolve(file!);
+const COMMANDS = [
+  'validate',
+  'render',
+  'tests',
+  'approve',
+  'dist',
+  'setup',
+  'track',
+  'untrack',
+  'list',
+  'serve',
+  'mcp',
+  'template',
+  'reference',
+  'guide',
+];
+const command = COMMANDS.includes(positionals[0] ?? '') ? positionals.shift()! : 'validate';
 
-if (command === 'render') {
-  if (values.by) fail(2, 'error: --by only applies to approve', USAGE);
-  const r = validateFile(path);
-  if (!r.ok) fail(1, ...showIssues(r.issues));
-  else {
-    const out = resolve(values.out ?? path.replace(/\.json$/, '') + '.html');
-    writeFileSync(out, renderHtml(r.manifest, { manifestDir: dirname(path), warnings: r.warnings }));
-    console.log(`RENDERED ${out}`);
-  }
-} else if (command === 'approve') {
-  if (!values.by) fail(2, 'error: approve needs --by <name>', USAGE);
-  if (values.out) fail(2, 'error: --out only applies to render', USAGE);
-  const read = readJson(path);
-  if (!read.ok) fail(1, ...showIssues(read.issues));
-  else {
-    const r = approveManifest(read.json as Record<string, unknown>, values.by!, { manifestDir: dirname(path) });
+/** Reject flags that do not belong to the command, so typos fail loudly instead of being ignored. */
+const allowed: Record<string, string[]> = {
+  validate: ['json'],
+  render: ['out'],
+  tests: ['json'],
+  approve: ['by'],
+  dist: ['out', 'target'],
+  setup: ['print'],
+  track: [],
+  untrack: ['missing'],
+  list: ['json'],
+  serve: ['port', 'open'],
+  mcp: [],
+  template: [],
+  reference: [],
+  guide: [],
+};
+for (const [flag, v] of Object.entries(values)) {
+  if (v !== undefined && flag !== 'help' && !allowed[command]!.includes(flag))
+    fail(2, `error: --${flag} does not apply to ${command}`, USAGE);
+}
+
+const needsManifest = ['validate', 'render', 'tests', 'approve'].includes(command);
+const multi = ['track', 'untrack'].includes(command);
+if (multi ? positionals.length === 0 && !values.missing : needsManifest ? positionals.length !== 1 : positionals.length > 0) fail(2, USAGE);
+const path = needsManifest ? resolve(positionals[0]!) : '';
+if (needsManifest) registerManifest(path);
+
+switch (command) {
+  case 'render': {
+    const r = validateFile(path);
     if (!r.ok) fail(1, ...showIssues(r.issues));
     else {
-      writeFileSync(path, JSON.stringify(r.manifest, null, 2) + '\n');
-      showWarnings(r.warnings);
-      console.log(`APPROVED ${path} by ${values.by}`);
+      const out = resolve(values.out ?? path.replace(/\.json$/, '') + '.html');
+      writeFileSync(out, renderHtml(r.manifest, { manifestDir: dirname(path), warnings: r.warnings }));
+      console.log(`RENDERED ${out}`);
     }
+    break;
   }
-} else {
-  if (values.by || values.out) fail(2, 'error: --by / --out do not apply to validate', USAGE);
-  const r = validateFile(path);
-  showWarnings(r.warnings);
-  if (!r.ok) fail(1, ...showIssues(r.issues));
-  else {
-    const m = r.manifest;
-    const scenarios = m.contracts.reduce((n, c) => n + c.scenarios.length, 0);
-    console.log(`OK  ${m.id} [${m.status}]  components=${m.components.length} contracts=${m.contracts.length} scenarios=${scenarios}`);
+  case 'approve': {
+    if (!values.by) fail(2, 'error: approve needs --by <name>', USAGE);
+    const read = readJson(path);
+    if (!read.ok) fail(1, ...showIssues(read.issues));
+    else {
+      const r = approveManifest(read.json as Record<string, unknown>, values.by!, { manifestDir: dirname(path) });
+      if (!r.ok) fail(1, ...showIssues(r.issues));
+      else {
+        writeFileSync(path, JSON.stringify(r.manifest, null, 2) + '\n');
+        showWarnings(r.warnings);
+        console.log(`APPROVED ${path} by ${values.by}`);
+      }
+    }
+    break;
+  }
+  case 'tests': {
+    const r = validateFile(path);
+    if (!r.ok) fail(1, ...showIssues(r.issues));
+    else {
+      const plan = deriveTestPlan(r.manifest);
+      process.stdout.write(values.json ? JSON.stringify(plan, null, 2) + '\n' : testPlanMarkdown(plan));
+    }
+    break;
+  }
+  case 'dist': {
+    const picked = values.target ?? [...TARGETS];
+    const bad = picked.filter((t) => !(TARGETS as readonly string[]).includes(t));
+    if (bad.length) fail(2, `error: unknown target ${bad.join(', ')} (choose from ${TARGETS.join(', ')})`);
+    const out = resolve(values.out ?? 'dist');
+    const files = writeDist(out, picked as Target[]);
+    console.log(`Wrote ${files.length} files to ${out}:`);
+    files.forEach((f) => console.log(`  ${f}`));
+    console.log(
+      [
+        '',
+        'Copy what your agent uses:',
+        '  claude     -> ~/.claude/skills/ (or <repo>/.claude/skills/)',
+        '  agents-md  -> append AGENTS.formwork.md to <repo>/AGENTS.md (Codex, Gemini CLI, Amp, Aider, ...)',
+        '  cursor     -> <repo>/.cursor/rules/',
+        '  copilot    -> <repo>/.github/instructions/',
+        "  mcp        -> merge mcp/mcp.json into your agent's MCP config",
+      ].join('\n'),
+    );
+    break;
+  }
+  case 'track': {
+    for (const dir of positionals) {
+      try {
+        const t = trackDir(dir);
+        console.log(`${t.root}: ${t.found.length} manifest(s) found, ${t.added} new`);
+      } catch (e) {
+        fail(1, `error: ${(e as Error).message}`);
+      }
+    }
+    break;
+  }
+  case 'untrack': {
+    const removed = untrack(positionals, { missing: values.missing });
+    console.log(removed.length ? removed.map((p) => `untracked ${p}`).join('\n') : 'nothing to untrack');
+    break;
+  }
+  case 'list': {
+    const entries = inventory();
+    process.stdout.write(values.json ? JSON.stringify(entries, null, 2) + '\n' : listTable(entries));
+    break;
+  }
+  case 'serve': {
+    const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) fail(2, `error: invalid --port ${values.port}`);
+    try {
+      const v = await startViewer(port);
+      console.log(`formwork viewer: ${v.url}  (read-only, 127.0.0.1 only; Ctrl-C to stop)`);
+      if (values.open) openInBrowser(v.url);
+    } catch (e) {
+      fail(1, `error: ${(e as Error).message}`);
+    }
+    break;
+  }
+  case 'setup': {
+    const r = setupPath({ binDir: join(PACKAGE_ROOT, 'bin'), home: homedir(), print: values.print });
+    console.log(r.message);
+    if (!r.ok) fail(1, '', r.fallback ?? '');
+    break;
+  }
+  case 'mcp':
+    await serveStdio();
+    break;
+  case 'template':
+    process.stdout.write(template());
+    break;
+  case 'reference':
+    process.stdout.write(reference());
+    break;
+  case 'guide':
+    process.stdout.write(combined());
+    break;
+  default: {
+    const r = validateFile(path);
+    if (values.json) {
+      console.log(JSON.stringify({ ok: r.ok, issues: r.ok ? [] : r.issues, warnings: r.warnings }, null, 2));
+      process.exit(r.ok ? 0 : 1);
+    }
+    showWarnings(r.warnings);
+    if (!r.ok) fail(1, ...showIssues(r.issues));
+    else {
+      const m = r.manifest;
+      const scenarios = m.contracts.reduce((n, c) => n + c.scenarios.length, 0);
+      console.log(`OK  ${m.id} [${m.status}]  components=${m.components.length} contracts=${m.contracts.length} scenarios=${scenarios}`);
+    }
   }
 }

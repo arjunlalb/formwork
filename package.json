@@ -17,6 +17,8 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -27,9 +29,11 @@
     "eslint-config-prettier": "^10.2.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
-    "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "formwork-cli": "bin/formwork-cli"
   }
 }

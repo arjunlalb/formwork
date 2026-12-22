@@ -65,5 +65,5 @@ If exactly one applies, use it. If several, link the ones whose components overl
 When a manifest applies:
 
 - Read its `status`. If it is `approved` or `implementing` and the work is complete, tell the user and ask whether to set it to `implemented` before committing (do not change status silently). If it is still `draft` or `in-review`, say the work is being committed ahead of spec approval and note it under Known issues.
-- Run the manifest validator from the formwork skill folder (`scripts/validate.sh <path>`) and report failures; do not block the commit on them, but record them under Known issues.
+- Run `formwork-cli validate <path>` and report failures; do not block the commit on them, but record them under Known issues.
 - Do not edit the manifest's content here beyond what the user approves; divergence from the spec is reported, not fixed, by this skill.
