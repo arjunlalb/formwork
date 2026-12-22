@@ -42,16 +42,16 @@ describe('install', () => {
     expect(existsSync(join(cwd, 'AGENTS.md'))).toBe(false);
     const written = applyInstall(plan.actions);
     expect(written.length).toBe(plan.actions.length);
-    expect(existsSync(join(cwd, '.claude/skills/formwork/SKILL.md'))).toBe(true);
+    expect(existsSync(join(home, '.claude/skills/formwork/SKILL.md'))).toBe(true);
     expect(existsSync(join(cwd, '.cursor/rules/formwork.mdc'))).toBe(true);
     expect(existsSync(join(cwd, '.github/instructions/formwork.instructions.md'))).toBe(true);
     expect(JSON.parse(readFileSync(join(cwd, '.mcp.json'), 'utf8')).mcpServers.formwork.args).toEqual(['mcp']);
     expect(planInstall(['claude', 'agents-md', 'mcp'], { cwd, home }).actions.every((a) => a.status === 'unchanged')).toBe(true);
   });
-  it('--global puts the Claude skill under home', () => {
+  it('puts the Claude skill under home, never in the project', () => {
     const cwd = tmp();
     const home = tmp();
-    applyInstall(planInstall(['claude'], { cwd, home, global: true }).actions);
+    applyInstall(planInstall(['claude'], { cwd, home }).actions);
     expect(existsSync(join(home, '.claude/skills/formwork/SKILL.md'))).toBe(true);
     expect(existsSync(join(cwd, '.claude'))).toBe(false);
   });

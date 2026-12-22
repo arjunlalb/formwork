@@ -23,7 +23,7 @@ usage:
   formwork-cli tests <manifest> [--json]             derive the test plan (scenarios, edges, invariants, transitions)
   formwork-cli approve <manifest> --by <name>        lock as approved (human step; only after the user says yes)
   formwork-cli dist [--out dist] [--target t ...]    generate copyable agent instructions; targets: ${TARGETS.join(', ')} (default: all)
-  formwork-cli install [--target t ...] [--global] [--yes]   write the instructions where your agent reads them (dry run unless --yes)
+  formwork-cli install [--target t ...] [--yes]   write the instructions where your agent reads them (dry run unless --yes)
   formwork-cli track <dir...>                        find *.formwork.json under folders and remember them (registry in ~/.formwork)
   formwork-cli untrack <path...> | --missing         forget manifests or folders (files are never touched)
   formwork-cli list [--json]                         every tracked manifest with status and health
@@ -55,7 +55,6 @@ try {
       port: { type: 'string' },
       open: { type: 'boolean' },
       missing: { type: 'boolean' },
-      global: { type: 'boolean' },
       yes: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -95,7 +94,7 @@ const allowed: Record<string, string[]> = {
   tests: ['json'],
   approve: ['by'],
   dist: ['out', 'target'],
-  install: ['target', 'global', 'yes'],
+  install: ['target', 'yes'],
   setup: ['print'],
   track: [],
   untrack: ['missing'],
@@ -177,7 +176,7 @@ switch (command) {
     const picked = values.target ?? TARGETS.filter((t) => t !== 'mcp');
     const bad = picked.filter((t) => !(TARGETS as readonly string[]).includes(t));
     if (bad.length) fail(2, `error: unknown target ${bad.join(', ')} (choose from ${TARGETS.join(', ')})`);
-    const { actions, skipped } = planInstall(picked as Target[], { cwd: process.cwd(), home: homedir(), global: values.global });
+    const { actions, skipped } = planInstall(picked as Target[], { cwd: process.cwd(), home: homedir() });
     for (const a of actions) console.log(`${a.status.padEnd(9)} ${a.path}${a.note ? `  (${a.note})` : ''}`);
     skipped.forEach((s) => console.warn(`! ${s}`));
     if (values.yes) {

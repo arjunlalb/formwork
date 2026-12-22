@@ -10,10 +10,8 @@ const END = '<!-- <<< formwork <<< -->';
 export interface InstallOptions {
   /** Project folder: where repo-level files go. */
   cwd: string;
-  /** Home folder: where --global files go. */
+  /** Home folder: the Claude skill is installed under <home>/.claude, never into the project. */
   home: string;
-  /** Put the Claude skill under ~/.claude instead of <cwd>/.claude. */
-  global?: boolean;
 }
 
 export interface Action {
@@ -62,7 +60,7 @@ export function planInstall(targets: readonly Target[], o: InstallOptions): { ac
     for (const [rel, content] of Object.entries(files)) {
       const inner = rel.slice(rel.indexOf('/') + 1);
       if (target === 'claude') {
-        const path = join(o.global ? o.home : o.cwd, '.claude', inner);
+        const path = join(o.home, '.claude', inner);
         actions.push({ target, path, status: statusOf(read(path), content), content });
       } else if (target === 'cursor' || target === 'copilot') {
         const path = join(o.cwd, inner);

@@ -30,7 +30,7 @@ formwork-cli validate <manifest> [--json]      # errors block (exit 1), warnings
 formwork-cli render <manifest> [--out f.html]  # self-contained HTML review page
 formwork-cli tests <manifest> [--json]         # derive the test plan (see below)
 formwork-cli approve <manifest> --by "Name"    # human step: lock after the user says yes
-formwork-cli install [--target t ...] [--global] [--yes] # put the instructions where your agent reads them
+formwork-cli install [--target t ...] [--yes] # put the instructions where your agent reads them
 formwork-cli dist [--out dist] [--target t]    # generate agent instructions to copy (see below)
 formwork-cli track [dir...] | untrack <path...> # register manifests in the local registry
 formwork-cli list [--json]                     # tracked manifests with status and health
@@ -62,8 +62,8 @@ Agent-agnostic by design: one canonical set of instructions in [instructions/](i
 
 ```bash
 formwork-cli install            # dry run: shows what would be written
-formwork-cli install --yes      # claude (.claude/skills), AGENTS.md block, cursor, copilot, in the current repo
-formwork-cli install --yes --global --target claude   # Claude skill under ~/.claude
+formwork-cli install --yes      # Claude skill to ~/.claude/skills; AGENTS.md block, cursor, copilot rules in the repo
+formwork-cli install --yes --target claude            # only the Claude skill, under ~/.claude
 formwork-cli install --yes --target mcp               # merge the server into <repo>/.mcp.json
 ```
 
