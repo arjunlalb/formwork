@@ -3,7 +3,8 @@ import { esc } from '../util';
 import { arrowMarker, type Point } from './svg';
 
 type StateMachine = Formwork['stateMachines'][number];
-const NW = 104, NH = 30;
+const NW = 104,
+  NH = 30;
 
 /** Position of state `i` of `n` on a circle starting at 12 o'clock. */
 function statePoint(i: number, n: number, R: number, cx: number, cy: number): Point {
@@ -13,7 +14,8 @@ function statePoint(i: number, n: number, R: number, cx: number, cy: number): Po
 
 /** Moves `q` along the line to `o` until it sits on the node rectangle's border. */
 function trimToBox(q: Point, o: Point): Point {
-  const vx = o.x - q.x, vy = o.y - q.y;
+  const vx = o.x - q.x,
+    vy = o.y - q.y;
   const k = Math.min(NW / 2 / Math.abs(vx || 1e-6), NH / 2 / Math.abs(vy || 1e-6));
   return { x: q.x + vx * k, y: q.y + vy * k };
 }
@@ -25,10 +27,15 @@ function selfLoop(a: Point, trigger: string): string {
 /** One curved transition arrow; A→B and B→A are bent apart. */
 function transitionArrow(t: StateMachine['transitions'][number], a: Point, b: Point): string {
   if (t.from === t.to) return selfLoop(a, t.trigger);
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-  const ox = (-dy / len) * 18, oy = (dx / len) * 18;
-  const s = trimToBox(a, { x: b.x + ox, y: b.y + oy }), e = trimToBox(b, { x: a.x + ox, y: a.y + oy });
-  const mx = (s.x + e.x) / 2 + ox, my = (s.y + e.y) / 2 + oy;
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    len = Math.hypot(dx, dy) || 1;
+  const ox = (-dy / len) * 18,
+    oy = (dx / len) * 18;
+  const s = trimToBox(a, { x: b.x + ox, y: b.y + oy }),
+    e = trimToBox(b, { x: a.x + ox, y: a.y + oy });
+  const mx = (s.x + e.x) / 2 + ox,
+    my = (s.y + e.y) / 2 + oy;
   const label = t.trigger + (t.guard ? ` [${t.guard}]` : '');
   return `<g class="edge allowed"><title>${esc(label)}</title><path d="M${s.x},${s.y} Q${mx},${my} ${e.x},${e.y}" marker-end="url(#arrow)"/>
         <text x="${(s.x + e.x) / 2 + ox * 1.4}" y="${(s.y + e.y) / 2 + oy * 1.4}" text-anchor="middle" class="lbl">${esc(t.trigger)}</text></g>`;
@@ -41,12 +48,15 @@ function stateNode(name: string, q: Point, initial: boolean): string {
 /** States on a circle with curved, labelled transition arrows. */
 export function stateMachineSvg(sm: StateMachine): string {
   const n = sm.states.length;
-  const R = Math.max(130, n * 42), cx = R + 90, cy = R + 50;
+  const R = Math.max(130, n * 42),
+    cx = R + 90,
+    cy = R + 50;
   const p = (i: number) => statePoint(i, n, R, cx, cy);
   const idx = new Map(sm.states.map((s, i) => [s, i]));
   const arrows = sm.transitions.map((t) => transitionArrow(t, p(idx.get(t.from) ?? 0), p(idx.get(t.to) ?? 0))).join('');
   const nodes = sm.states.map((s, i) => stateNode(s, p(i), s === sm.initial)).join('');
-  const w = cx * 2, h = cy * 2 - 20;
+  const w = cx * 2,
+    h = cy * 2 - 20;
   return `<svg class="graph sm" viewBox="0 0 ${w} ${h}" width="${w}" role="img" aria-label="State machine ${esc(sm.id)}">
     <defs>${arrowMarker('arrow')}</defs>${arrows}${nodes}</svg>`;
 }

@@ -21,7 +21,8 @@ export function edgePath(a: Point, b: Point): { d: string; mid: Point } {
 
 /** One labelled edge between two laid-out components; '' when an endpoint is not a component. */
 export function componentEdge(e: Formwork['edges'][number], pos: Map<string, Point>): string {
-  const a = pos.get(e.from), b = pos.get(e.to);
+  const a = pos.get(e.from),
+    b = pos.get(e.to);
   if (!a || !b) return '';
   const { d, mid } = edgePath(a, b);
   const forbidden = e.rule === 'forbidden';

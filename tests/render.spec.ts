@@ -15,7 +15,17 @@ const parse = (m: unknown) => {
 describe('render', () => {
   it('renders every schema section present in the example, with real stub signatures', () => {
     const html = renderHtml(parse(raw()), { manifestDir: dir });
-    for (const s of ['Review brief', 'Needs your attention', 'Components &amp; edges', 'Contracts &amp; scenarios', 'Invariants', 'Decisions', 'Assumptions', 'Risks', 'Open questions']) {
+    for (const s of [
+      'Review brief',
+      'Needs your attention',
+      'Components &amp; edges',
+      'Contracts &amp; scenarios',
+      'Invariants',
+      'Decisions',
+      'Assumptions',
+      'Risks',
+      'Open questions',
+    ]) {
       expect(html).toContain(s);
     }
     expect(html).toContain('Approved, unchanged since approval');
@@ -50,7 +60,20 @@ describe('render', () => {
     delete m.approval;
     m.title = '<script>alert(1)</script>';
     const first = m.components[0].id;
-    m.stateMachines = [{ id: 'SM1', component: first, states: ['idle', 'busy', 'done'], initial: 'idle', transitions: [{ from: 'idle', to: 'busy', trigger: 'start' }, { from: 'busy', to: 'idle', trigger: 'cancel', guard: 'not committed' }, { from: 'busy', to: 'done', trigger: 'finish' }, { from: 'done', to: 'done', trigger: 'noop' }] }];
+    m.stateMachines = [
+      {
+        id: 'SM1',
+        component: first,
+        states: ['idle', 'busy', 'done'],
+        initial: 'idle',
+        transitions: [
+          { from: 'idle', to: 'busy', trigger: 'start' },
+          { from: 'busy', to: 'idle', trigger: 'cancel', guard: 'not committed' },
+          { from: 'busy', to: 'done', trigger: 'finish' },
+          { from: 'done', to: 'done', trigger: 'noop' },
+        ],
+      },
+    ];
     m.migrations = [{ id: 'MG1', description: 'Old callers break', affectedConsumers: ['pkg-a'] }];
     m.openQuestions.push({ id: 'OQ9', question: 'Which one?', blocking: true });
     const html = renderHtml(parse(m), { manifestDir: dir });
@@ -80,7 +103,7 @@ describe('render', () => {
 describe('colorizeTs', () => {
   it('leaves keywords inside string literals alone', async () => {
     const { colorizeTs } = await import('../src/render');
-    expect(colorizeTs("code: 'type-mismatch' | \"class\"")).toBe("code: 'type-mismatch' | &quot;class&quot;");
+    expect(colorizeTs('code: \'type-mismatch\' | "class"')).toBe("code: 'type-mismatch' | &quot;class&quot;");
   });
 
   it('keeps keywords inside comments intact (class, type, export)', async () => {

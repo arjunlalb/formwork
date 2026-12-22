@@ -1,6 +1,6 @@
 import { computeDigest } from './digest';
 import { Formwork } from './schema/manifest';
-import { validateManifest, type Issue } from './validate';
+import { validateManifest, zodIssues, type Issue } from './validate';
 
 /**
  * Lock a manifest as approved: sets status and writes the approval record with a content digest.
@@ -13,9 +13,8 @@ export function approveManifest(
 ): { ok: true; manifest: Record<string, unknown>; warnings: Issue[] } | { ok: false; issues: Issue[] } {
   const draft = { ...raw, status: 'approved', approval: { by, at: opts.at ?? new Date().toISOString(), digest: 'pending' } };
   const parsed = Formwork.safeParse(draft);
-  if (!parsed.success)
-    return { ok: false, issues: parsed.error.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message })) };
-  const digest = computeDigest(parsed.data);
+  if (!parsed.success) return { ok: false, issues: zodIssues(parsed.error) };
+  const digest = computeDigest(parsed.data, opts.manifestDir);
   const next = { ...draft, approval: { ...(draft.approval as object), digest } };
   const r = validateManifest(next, { manifestDir: opts.manifestDir });
   return r.ok ? { ok: true, manifest: next, warnings: r.warnings } : { ok: false, issues: r.issues };

@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { computeDigest } from '../digest';
+import { readStubFile, stubFilesOf } from '../stubs';
 import type { Formwork } from '../schema/manifest';
-import { reviewSize, type Issue } from '../validate';
+import { isLocked, reviewSize, type Issue } from '../validate';
 import { esc, slug } from './util';
 
 export interface RenderOptions {
@@ -64,14 +63,10 @@ export function createCtx(m: Formwork, opts: RenderOptions): Ctx {
   };
   const chips = (ids: string[]) => ids.map(chip).join(' ');
 
-  const readStub = (file: string): string | null => {
-    if (!opts.manifestDir) return null;
-    const p = resolve(opts.manifestDir, file);
-    return existsSync(p) ? readFileSync(p, 'utf8') : null;
-  };
+  const readStub = (file: string): string | null => (opts.manifestDir ? readStubFile(opts.manifestDir, file) : null);
 
   // every file referenced by a component or contract is embedded in full and cross-linked
-  const stubFiles = [...new Set([...m.components.flatMap((c) => c.stubs), ...m.contracts.map((c) => c.stub.file)])];
+  const stubFiles = stubFilesOf(m);
   const symbolsByFile = new Map<string, Set<string>>();
   m.contracts.forEach((c) => symbolsByFile.set(c.stub.file, (symbolsByFile.get(c.stub.file) ?? new Set()).add(c.stub.symbol)));
   const stubLink = (file: string, symbol?: string, text?: string) =>
@@ -79,7 +74,7 @@ export function createCtx(m: Formwork, opts: RenderOptions): Ctx {
       ? `<a class="id" href="#${symbol ? `sym-${slug(file)}-${esc(symbol)}` : `stub-${slug(file)}`}">${esc(text ?? file)}</a>`
       : `<code>${esc(text ?? file)}</code>`;
 
-  const digestNow = computeDigest(m);
+  const digestNow = computeDigest(m, opts.manifestDir);
   return {
     m,
     ix,
@@ -89,7 +84,7 @@ export function createCtx(m: Formwork, opts: RenderOptions): Ctx {
     stubFiles,
     symbolsByFile,
     stubLink,
-    locked: ['approved', 'implementing', 'implemented'].includes(m.status),
+    locked: isLocked(m.status),
     digestNow,
     digestOk: m.approval ? m.approval.digest === digestNow : null,
     size: reviewSize(m),

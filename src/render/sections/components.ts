@@ -12,7 +12,9 @@ function legend({ m }: Ctx): string {
 }
 
 function componentCard(ctx: Ctx, c: Component): string {
-  const stubs = c.stubs.length ? `<span>stubs: ${c.stubs.map((f) => ctx.stubLink(f)).join(' ')}</span>` : '<span>no interface change</span>';
+  const stubs = c.stubs.length
+    ? `<span>stubs: ${c.stubs.map((f) => ctx.stubLink(f)).join(' ')}</span>`
+    : '<span>no interface change</span>';
   return `<div class="card" ${idAttr('c-' + c.id)}>
           <div class="row"><h3>${esc(c.name)}</h3><span class="id">${esc(c.id)}</span>${pill(c.change)}${plainPill(c.kind)}</div>
           <div>${esc(c.responsibility)}</div>
@@ -29,7 +31,9 @@ function edgesTable(ctx: Ctx): string {
   const forbidden = m.edges.filter((e) => e.rule === 'forbidden').length;
   return `<h3 style="margin-top:18px">Edges ${plainPill(m.edges.length)}</h3><div class="card"><table><tr><th>From</th><th>Kind</th><th>To</th><th>Rule</th><th>Why</th></tr>${m.edges
     .map((e) => edgeRow(ctx, e))
-    .join('')}</table><div class="empty" style="margin-top:6px">${forbidden} forbidden edge(s) → architecture/import tests; allowed edges → integration tests.</div></div>`;
+    .join(
+      '',
+    )}</table><div class="empty" style="margin-top:6px">${forbidden} forbidden edge(s) → architecture/import tests; allowed edges → integration tests.</div></div>`;
 }
 
 export function components(ctx: Ctx): string {

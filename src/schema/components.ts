@@ -26,7 +26,9 @@ export const Component = z
     stubs: z
       .array(z.string().min(1))
       .default([])
-      .describe('Stub files, relative to the manifest, that define the public types and signatures. Omit for components with no new or changed interface.'),
+      .describe(
+        'Stub files, relative to the manifest, that define the public types and signatures. Omit for components with no new or changed interface.',
+      ),
   })
   .describe('A unit with a boundary: what it is responsible for, where it lives, and where its interface is defined.');
 export type Component = z.infer<typeof Component>;

@@ -1,7 +1,11 @@
 /** Tiny HTML string helpers shared by every render component. */
 
 export const esc = (s: unknown): string =>
-  String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
 /** A coloured badge. `cls` picks the colour family (p-<cls>); defaults to the value itself. */
 export const pill = (v: string, cls = v): string => `<span class="pill p-${esc(cls)}">${esc(v)}</span>`;
@@ -12,7 +16,8 @@ export const plainPill = (v: string | number): string => `<span class="pill">${e
 /** `<span class="id">` label (not a link). */
 export const idTag = (id: string): string => `<span class="id">${esc(id)}</span>`;
 
-export const list = (items: string[]): string => (items.length ? `<ul class="tight">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '');
+export const list = (items: string[]): string =>
+  items.length ? `<ul class="tight">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
 
 /** `id="..."` attribute so other chips can link to an element. */
 export const idAttr = (id: string): string => `id="${esc(id)}"`;

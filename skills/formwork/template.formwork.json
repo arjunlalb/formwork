@@ -12,7 +12,10 @@
   "scope": { "in": ["what this change does"], "out": ["what it deliberately does not"] },
   "components": [
     {
-      "id": "comp-a", "name": "", "kind": "module", "change": "add",
+      "id": "comp-a",
+      "name": "",
+      "kind": "module",
+      "change": "add",
       "responsibility": "One sentence.",
       "location": "src/path/in/target/repo.ts",
       "stubs": ["stubs/comp-a.ts"]
@@ -24,9 +27,7 @@
       "stub": { "file": "stubs/comp-a.ts", "symbol": "ExportedSymbol" },
       "guarantees": [],
       "errors": [],
-      "scenarios": [
-        { "id": "X-S1", "name": "", "kind": "happy", "given": "concrete input", "when": "call", "then": "concrete output" }
-      ]
+      "scenarios": [{ "id": "X-S1", "name": "", "kind": "happy", "given": "concrete input", "when": "call", "then": "concrete output" }]
     }
   ],
   "decisions": [

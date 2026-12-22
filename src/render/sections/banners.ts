@@ -14,16 +14,32 @@ export function approvalBanner({ m, locked, digestOk, digestNow }: Ctx): string 
 /** "3 components · 2 edges · ..." for every non-empty part counted in the review size. */
 function sizeBreakdown({ m, scenarioCount }: Ctx): string {
   const parts: Array<[string, number]> = [
-    ['component', m.components.length], ['edge', m.edges.length], ['contract', m.contracts.length], ['scenario', scenarioCount],
-    ['state machine', m.stateMachines.length], ['invariant', m.invariants.length], ['decision', m.decisions.length],
-    ['assumption', m.assumptions.length], ['risk', m.risks.length], ['migration', m.migrations.length], ['open question', m.openQuestions.length],
+    ['component', m.components.length],
+    ['edge', m.edges.length],
+    ['contract', m.contracts.length],
+    ['scenario', scenarioCount],
+    ['state machine', m.stateMachines.length],
+    ['invariant', m.invariants.length],
+    ['decision', m.decisions.length],
+    ['assumption', m.assumptions.length],
+    ['risk', m.risks.length],
+    ['migration', m.migrations.length],
+    ['open question', m.openQuestions.length],
   ];
-  return parts.filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}${n === 1 ? '' : 's'}`).join(' · ');
+  return parts
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${k}${n === 1 ? '' : 's'}`)
+    .join(' · ');
 }
 
 export function sizeBanner(ctx: Ctx): string {
   const { size } = ctx;
-  const note = size > REVIEW_SIZE_WARN ? ' — over the limit, consider splitting this change' : size === REVIEW_SIZE_WARN ? ' — at the limit, no headroom' : '';
+  const note =
+    size > REVIEW_SIZE_WARN
+      ? ' — over the limit, consider splitting this change'
+      : size === REVIEW_SIZE_WARN
+        ? ' — at the limit, no headroom'
+        : '';
   return `<div class="banner ${size >= REVIEW_SIZE_WARN ? 'warn' : 'ok'}"><b>Review size ${size}</b> of ${REVIEW_SIZE_WARN}${note}<div class="meta" style="margin-top:2px">${sizeBreakdown(ctx)}</div></div>`;
 }
 

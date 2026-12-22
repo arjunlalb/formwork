@@ -1,3 +1,4 @@
+import { MAX_SCENARIOS_PER_CONTRACT } from '../../schema/contracts';
 import type { Formwork } from '../../schema/manifest';
 import { colorizeTs, extractStub } from '../highlight';
 import type { Ctx } from '../context';
@@ -12,7 +13,11 @@ function guaranteeList(ctx: Ctx, c: Contract): string {
   const tracked = c.scenarios.some((s) => s.covers !== undefined);
   const items = c.guarantees.map((g, k) => {
     const by = c.scenarios.filter((s) => s.covers?.includes(k + 1));
-    const cov = by.length ? `<span class="cov">${ctx.chips(by.map((s) => s.id))}</span>` : tracked ? '<span class="pill p-medium">no scenario</span>' : '';
+    const cov = by.length
+      ? `<span class="cov">${ctx.chips(by.map((s) => s.id))}</span>`
+      : tracked
+        ? '<span class="pill p-medium">no scenario</span>'
+        : '';
     return `<li><span class="gn">G${k + 1}</span><span class="grow">${esc(g)}</span>${cov}</li>`;
   });
   return `${label('Guarantees (pre/post-conditions)')}<ol class="g">${items.join('')}</ol>`;
@@ -28,13 +33,15 @@ function sideEffects(c: Contract): string {
 }
 
 function scenarioCard(s: Scenario): string {
-  const covers = s.covers?.length ? `<span class="pill" title="guarantees this scenario demonstrates">covers ${s.covers.map((n) => 'G' + n).join(' ')}</span>` : '';
+  const covers = s.covers?.length
+    ? `<span class="pill" title="guarantees this scenario demonstrates">covers ${s.covers.map((n) => 'G' + n).join(' ')}</span>`
+    : '';
   return `<div class="card" style="margin:6px 0" ${idAttr(s.id)}><div class="row"><span class="id">${esc(s.id)}</span><b>${esc(s.name)}</b><span class="grow"></span>${pill(s.kind, s.kind === 'happy' ? 'ok' : s.kind)} ${plainPill(s.level + ' test')}${covers}${s.priority ? pill(s.priority + ' priority', s.priority) : ''}</div>
                     <div class="gwt"><b>Given</b><div>${esc(s.given)}</div><b>When</b><div>${esc(s.when)}</div><b>Then</b><div>${esc(s.then)}</div></div></div>`;
 }
 
 function scenarioList(c: Contract): string {
-  return `${label(`Scenarios ${plainPill(`${c.scenarios.length}/5`)}`)}
+  return `${label(`Scenarios ${plainPill(`${c.scenarios.length}/${MAX_SCENARIOS_PER_CONTRACT}`)}`)}
           ${c.scenarios.length ? c.scenarios.map(scenarioCard).join('') : '<div class="empty">none</div>'}`;
 }
 

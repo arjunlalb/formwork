@@ -35,7 +35,9 @@ export const Approval = z
     digest: z
       .string()
       .min(1)
-      .describe('sha256 of the manifest content (excluding `status` and `approval`) at approval time. A mismatch means the spec changed after approval.'),
+      .describe(
+        'sha256 of the manifest content (excluding `status` and `approval`) at approval time. A mismatch means the spec changed after approval.',
+      ),
   })
   .describe('Record of human approval. Written by the approve command, never by hand.');
 
@@ -57,7 +59,10 @@ export const Formwork = z
       .describe('Boundaries of the change.'),
     components: z.array(Component).min(1).describe('Units with boundaries that are added, modified or removed.'),
     contracts: z.array(Contract).default([]).describe('Behavioral contracts with scenarios; source of the test plan.'),
-    decisions: z.array(Decision).default([]).describe('Design decisions with reversibility and rejected alternatives. Expected for any non-trivial change.'),
+    decisions: z
+      .array(Decision)
+      .default([])
+      .describe('Design decisions with reversibility and rejected alternatives. Expected for any non-trivial change.'),
     openQuestions: z.array(OpenQuestion).default([]).describe('Unknowns recorded instead of guessed.'),
     reviewFocus: z.array(ReviewFocus).default([]).describe('Items the author wants the reviewer to scrutinize, with confidence.'),
     assumptions: z.array(Assumption).default([]).describe('Beliefs the design relies on, with whether they were verified.'),

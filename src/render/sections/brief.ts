@@ -37,7 +37,9 @@ export function attentionCount(ctx: Ctx): number {
 export function attention(ctx: Ctx): string {
   return (
     ctx.m.reviewFocus.map((f) => focusCard(ctx, f)).join('') +
-    unfocusedAssumptions(ctx).map((a) => unverifiedCard(ctx, a)).join('') +
+    unfocusedAssumptions(ctx)
+      .map((a) => unverifiedCard(ctx, a))
+      .join('') +
     ctx.blocking.map((q) => blockingCard(ctx, q)).join('')
   );
 }

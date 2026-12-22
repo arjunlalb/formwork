@@ -1,17 +1,32 @@
 # skills
 
-Agent skills for using formwork. Symlink the skill into your Claude config:
+Agent skills for using formwork.
+
+| Skill                        | Purpose                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `formwork`                   | Write, validate, render and (after the user says yes) approve a formwork before changes that span multiple files or modules. |
+| `custom-commit-and-document` | Commit plus devlog skill that links the formwork when one applies.                                                           |
+
+## Install
+
+Copy (works anywhere) or symlink (stays in sync with this repo):
 
 ```bash
+# copy
+cp -R skills/formwork ~/.claude/skills/formwork
+
+# or symlink
 ln -s "$(pwd)/skills/formwork" ~/.claude/skills/formwork
 ```
 
-The skill's `scripts/validate.sh` and `scripts/approve.sh` (both via `_resolve.sh`) find this repo via the symlink, else `$FORMWORK_HOME`, else `~/Work/formwork` (for copy installs). Keep `npm install` done here.
+If a skill folder already exists at the destination (for example an older `change-manifest` from before the rename), back it up or remove it first.
 
-Also included: `custom-commit-and-document`, a commit + devlog skill that links the formwork when one applies.
+## Scripts
 
-```bash
-ln -s "$(pwd)/skills/custom-commit-and-document" ~/.claude/skills/custom-commit-and-document
-```
+The `formwork` skill ships three wrappers in `skills/formwork/scripts/`. They locate this repo through `_resolve.sh`: the symlink target first, then `$FORMWORK_HOME`, then `~/Work/formwork` (for copy installs). Run `npm install` in this repo once.
 
-Note: `~/.claude/skills/custom-commit-and-document` already exists as a regular directory on this machine; back it up or remove it before symlinking.
+| Script        | Usage                                    | Notes                                                              |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------------ |
+| `validate.sh` | `validate.sh <x.formwork.json>`          | Errors block; warnings inform.                                     |
+| `render.sh`   | `render.sh <x.formwork.json> [out.html]` | Self-contained review page; defaults to next to the manifest.      |
+| `approve.sh`  | `approve.sh <x.formwork.json> <name>`    | Run only after the user explicitly says yes. Locks spec and stubs. |

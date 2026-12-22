@@ -1,3 +1,4 @@
+import { declarationRegex } from '../../stubs';
 import { colorizeTs } from '../highlight';
 import type { Ctx } from '../context';
 import { esc, slug } from '../util';
@@ -7,7 +8,7 @@ function numberedSource(file: string, src: string, symbols: string[]): { html: s
   const lines = src.replace(/\n$/, '').split('\n');
   const anchors = new Map<number, string>();
   for (const sym of symbols) {
-    const re = new RegExp(`^[ \\t]*export\\s+(?:declare\\s+)?(?:abstract\\s+)?(?:interface|type|class|function|const|enum)\\s+${sym}\\b`);
+    const re = declarationRegex(sym);
     const i = lines.findIndex((l) => re.test(l));
     if (i >= 0) anchors.set(i, `sym-${slug(file)}-${sym}`);
   }
@@ -27,7 +28,9 @@ function stubFile(ctx: Ctx, file: string): string {
   const owners = ctx.m.components.filter((c) => c.stubs.includes(file));
   const { html, lineCount } = numberedSource(file, src, refs);
   const ownerChips = owners.length ? ' · ' + ctx.chips(owners.map((o) => o.id)) : '';
-  const symLinks = refs.length ? ' · contracts on ' + refs.map((r) => `<a class="id" href="#sym-${slug(file)}-${esc(r)}">${esc(r)}</a>`).join(' ') : '';
+  const symLinks = refs.length
+    ? ' · contracts on ' + refs.map((r) => `<a class="id" href="#sym-${slug(file)}-${esc(r)}">${esc(r)}</a>`).join(' ')
+    : '';
   return `<details class="card stub" id="stub-${slug(file)}"><summary><code>${esc(file)}</code> <span class="meta">${lineCount} lines${ownerChips}${symLinks}</span></summary><pre class="src">${html}</pre></details>`;
 }
 

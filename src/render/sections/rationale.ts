@@ -7,7 +7,9 @@ function alternativesBlock(d: Formwork['decisions'][number]): string {
   if (d.alternatives.length) {
     return `${label('Rejected alternatives')}<ul class="tight">${d.alternatives.map((a) => `<li><b>${esc(a.option)}</b> — ${esc(a.rejectedBecause)}</li>`).join('')}</ul>`;
   }
-  return d.reversibility === 'costly' ? '<div class="meta" style="color:var(--mod)">Costly decision with no alternatives recorded</div>' : '';
+  return d.reversibility === 'costly'
+    ? '<div class="meta" style="color:var(--mod)">Costly decision with no alternatives recorded</div>'
+    : '';
 }
 
 function decisionCard(ctx: Ctx, d: Formwork['decisions'][number]): string {

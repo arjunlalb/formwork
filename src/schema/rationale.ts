@@ -6,7 +6,10 @@ export const Invariant = z
   .object({
     id: Id.describe('Unique invariant id.'),
     statement: z.string().min(1).describe('What must always hold, stated so it can be checked.'),
-    target: z.string().optional().describe('Measurable target when the invariant is a budget or limit (latency, memory, cancellation time).'),
+    target: z
+      .string()
+      .optional()
+      .describe('Measurable target when the invariant is a budget or limit (latency, memory, cancellation time).'),
     scope: z.array(Id).default([]).describe('Component ids the invariant applies to; empty means the whole change.'),
     enforcement: z
       .enum(['test', 'lint', 'type', 'review'])
@@ -23,7 +26,9 @@ export const Decision = z
     rationale: z.string().min(1).describe('Why this choice was made.'),
     reversibility: z
       .enum(['easy', 'costly'])
-      .describe('How hard this is to undo once code depends on it. `costly` decisions should list the alternatives considered and get the most review attention.'),
+      .describe(
+        'How hard this is to undo once code depends on it. `costly` decisions should list the alternatives considered and get the most review attention.',
+      ),
     alternatives: z
       .array(
         z
@@ -64,10 +69,7 @@ export const OpenQuestion = z
     id: Id.describe('Unique id.'),
     question: z.string().min(1).describe('The unresolved question.'),
     /** Blocking questions prevent status `approved`. */
-    blocking: z
-      .boolean()
-      .default(true)
-      .describe('If true, the manifest cannot be `approved` (or later) until `resolution` is set.'),
+    blocking: z.boolean().default(true).describe('If true, the manifest cannot be `approved` (or later) until `resolution` is set.'),
     resolution: z.string().optional().describe('The answer, once known. Setting it unblocks approval.'),
   })
   .describe('Something not known, recorded instead of guessed.');
@@ -77,17 +79,16 @@ export const Assumption = z
     id: Id.describe('Unique id.'),
     statement: z.string().min(1).describe('Something the design takes to be true.'),
     status: z.enum(['verified', 'unverified']).describe('Whether the author checked it against the code or docs.'),
-    evidence: z
-      .string()
-      .optional()
-      .describe('Where it was verified (file:line, doc, command output). Required when `verified`.'),
+    evidence: z.string().optional().describe('Where it was verified (file:line, doc, command output). Required when `verified`.'),
   })
-  .describe('A belief the design depends on. Different from an open question: it is believed, not unknown. Unverified ones get reviewer attention.');
+  .describe(
+    'A belief the design depends on. Different from an open question: it is believed, not unknown. Unverified ones get reviewer attention.',
+  );
 
 export const ReviewFocus = z
   .object({
     target: Id.describe('Id of the decision, component, contract, scenario or assumption the author wants scrutinized.'),
     concern: z.string().min(1).describe('What the author is unsure about, or what a reviewer might reasonably overturn.'),
-    confidence: z.enum(['low', 'medium', 'high']).describe('Author\'s confidence in the current choice.'),
+    confidence: z.enum(['low', 'medium', 'high']).describe("Author's confidence in the current choice."),
   })
   .describe('Where the author wants the reviewer to look hardest.');

@@ -7,7 +7,7 @@ import { Id, StubRef, TestLevel } from './common';
  */
 export const Scenario = z
   .object({
-    id: Id.describe('Unique scenario id; include it in the derived test\'s name for traceability.'),
+    id: Id.describe("Unique scenario id; include it in the derived test's name for traceability."),
     name: z.string().min(1).describe('Short name of the behavior being shown.'),
     kind: z
       .enum(['happy', 'edge', 'error', 'regression'])
@@ -20,7 +20,9 @@ export const Scenario = z
     covers: z
       .array(z.number().int().positive())
       .optional()
-      .describe('1-based positions of the contract guarantees this scenario demonstrates. Lets reviewers see which guarantees have no example. Omit for scenarios that only cover a declared error.'),
+      .describe(
+        '1-based positions of the contract guarantees this scenario demonstrates. Lets reviewers see which guarantees have no example. Omit for scenarios that only cover a declared error.',
+      ),
     /** Test-plan weight; omit for default. */
     priority: z.enum(['high', 'normal', 'low']).optional().describe('Test-plan weight. Omit for normal.'),
   })
@@ -42,11 +44,13 @@ export const Contract = z
   .object({
     id: Id.optional().describe('Optional id; only needed if a decision, risk or focus item refers to this contract.'),
     component: Id.describe('Id of the component that owns the symbol.'),
-    stub: StubRef.describe('The stubbed symbol this contract describes. The file must be one of the component\'s `stubs`.'),
+    stub: StubRef.describe("The stubbed symbol this contract describes. The file must be one of the component's `stubs`."),
     guarantees: z
       .array(z.string())
       .default([])
-      .describe('What callers must provide and what is guaranteed after a call, as short statements. Put plain signature docs in the stub\'s JSDoc instead.'),
+      .describe(
+        "What callers must provide and what is guaranteed after a call, as short statements. Put plain signature docs in the stub's JSDoc instead.",
+      ),
     errors: z.array(ErrorBehavior).default([]).describe('Declared failure modes and how they surface.'),
     sideEffects: z.array(z.string()).default([]).describe('Only effects that are not obvious from the signature (I/O, mutation, events).'),
     scenarios: z

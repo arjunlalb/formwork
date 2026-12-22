@@ -3,7 +3,9 @@ import type { Point } from './svg';
 
 export const NODE_W = 190;
 export const NODE_H = 64;
-const GAP_X = 90, GAP_Y = 38, PAD = 24;
+const GAP_X = 90,
+  GAP_Y = 38,
+  PAD = 24;
 
 export interface GraphLayout {
   pos: Map<string, Point>;

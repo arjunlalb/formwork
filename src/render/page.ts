@@ -35,7 +35,12 @@ function sectionList(ctx: Ctx): { html: string; nav: NavEntry[] } {
   const s = new Sections();
   const html = [
     s.add('brief', 'Review brief', null, brief(ctx)),
-    s.add('attention', 'Needs your attention', attentionCount(ctx), attention(ctx) || '<div class="empty">Nothing flagged by the author.</div>'),
+    s.add(
+      'attention',
+      'Needs your attention',
+      attentionCount(ctx),
+      attention(ctx) || '<div class="empty">Nothing flagged by the author.</div>',
+    ),
     s.add('scope', 'Scope', null, scope(ctx)),
     s.add('components', 'Components & edges', m.components.length, components(ctx)),
     s.add('contracts', 'Contracts & scenarios', m.contracts.length, contracts(ctx)),

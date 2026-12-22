@@ -19,4 +19,24 @@ import { mediaCss } from './media';
  * The page stylesheet: independent modules concatenated in cascade order (tokens first, print last).
  * Add a component's styles as a new module and list it here.
  */
-export const CSS = '\n' + [themeCss, themeToggleCss, baseCss, layoutCss, typographyCss, cardsCss, inlineCss, codeCss, tablesCss, graphCss, bannersCss, scenarioCss, sourceCss, guaranteesCss, textCss, mediaCss].join('\n') + '\n';
+export const CSS =
+  '\n' +
+  [
+    themeCss,
+    themeToggleCss,
+    baseCss,
+    layoutCss,
+    typographyCss,
+    cardsCss,
+    inlineCss,
+    codeCss,
+    tablesCss,
+    graphCss,
+    bannersCss,
+    scenarioCss,
+    sourceCss,
+    guaranteesCss,
+    textCss,
+    mediaCss,
+  ].join('\n') +
+  '\n';

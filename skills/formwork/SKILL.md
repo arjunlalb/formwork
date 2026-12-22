@@ -5,11 +5,12 @@ description: Use BEFORE implementing any change that spans multiple files/module
 
 # formwork
 
-A design record that sits between **plan** and **code**. Types and signatures live as real code **stubs**; everything else (boundaries, allowed/forbidden edges, behavior, scenarios, decisions) lives in a validated `*.formwork.json` manifest. The user reviews the manifest and stubs *before* implementation; tests are derived from its scenarios.
+A design record that sits between **plan** and **code**. Types and signatures live as real code **stubs**; everything else (boundaries, allowed/forbidden edges, behavior, scenarios, decisions) lives in a validated `*.formwork.json` manifest. The user reviews the manifest and stubs _before_ implementation; tests are derived from its scenarios.
 
 ## When to use it
 
 Use it when ANY of these hold:
+
 - The change touches **3+ files across 2+ modules/packages**.
 - It **adds or changes an exported interface, public API, type contract, or wire format** other code depends on.
 - It introduces a **new component, service, or ownership/lifecycle boundary**, or changes allowed dependencies between them.
@@ -22,7 +23,7 @@ Do NOT use it for: single-file edits, bugfixes within one module, behavior-prese
 ## Workflow
 
 1. **Explore first.** Read the code the change touches. Do not design from assumptions.
-2. **Create the record** in the *target repo* at `docs/changes/<id>/` (use the repo's existing docs location if it clearly has a convention, and say so):
+2. **Create the record** in the _target repo_ at `docs/changes/<id>/` (use the repo's existing docs location if it clearly has a convention, and say so):
    - `<id>.formwork.json` — start from `template.formwork.json` in this skill's folder.
    - `stubs/*.ts` (or the repo's language) — the real types/interfaces/signatures as compilable declarations (`export interface …`, `export declare function …`). No implementations. Document signatures with JSDoc here, not in the manifest.
 3. **Validate**: run `scripts/validate.sh docs/changes/<id>/<id>.formwork.json` from this skill's folder. Fix every issue; do not edit the validator to pass. Read the warnings: a size warning means split the change.

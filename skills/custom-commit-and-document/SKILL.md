@@ -30,15 +30,19 @@ The devlog entry must follow this structure:
 **Formwork:** `<repo-relative path to the *.formwork.json> (id: <id>, status: <status>)` — omit this line if no manifest applies
 
 ### What was built
+
 <2–4 sentence factual summary of the feature or change implemented>
 
 ### Key decisions made
+
 <Bullet list of non-obvious decisions, tradeoffs, or approaches chosen and why. If a manifest applies, reference its decision ids (e.g. `JA-D1`) rather than restating them, and list only decisions made during implementation that are NOT in the manifest.>
 
 ### Files changed
+
 <List of primary files touched and what changed in each>
 
 ### Known issues / follow-ups
+
 <Any TODOs, edge cases deferred, or things to revisit. If a manifest applies, include: scenarios with no test, divergences from the approved spec, and unresolved open questions (by id).>
 
 ---
@@ -51,6 +55,7 @@ The devlog entry must follow this structure:
 A formwork is the design record produced by the `formwork` skill: `<id>.formwork.json` plus `stubs/`, normally under `docs/changes/<id>/` in the repo.
 
 Locate it, in order:
+
 1. A path or id the user mentioned.
 2. `Formwork:` trailers on earlier commits of this branch (`git log main..HEAD --format=%B`).
 3. Manifests added or modified on this branch or in the working tree: `git status --porcelain` and `git diff --name-only main...HEAD` filtered to `*.formwork.json`.
@@ -58,6 +63,7 @@ Locate it, in order:
 If exactly one applies, use it. If several, link the ones whose components overlap the changed files and say so. If none, omit the "Formwork" line and do everything else as usual; do not create a manifest here.
 
 When a manifest applies:
+
 - Read its `status`. If it is `approved` or `implementing` and the work is complete, tell the user and ask whether to set it to `implemented` before committing (do not change status silently). If it is still `draft` or `in-review`, say the work is being committed ahead of spec approval and note it under Known issues.
 - Run the manifest validator from the formwork skill folder (`scripts/validate.sh <path>`) and report failures; do not block the commit on them, but record them under Known issues.
 - Do not edit the manifest's content here beyond what the user approves; divergence from the spec is reported, not fixed, by this skill.

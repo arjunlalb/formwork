@@ -1,22 +1,15 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { approveManifest } from '../src/approve';
 import { REVIEW_SIZE_WARN, validateFile, validateManifest } from '../src/validate';
+import { draftExample as draft, example, exampleDir, examplePath } from './helpers';
 
-const exampleDir = resolve(__dirname, '../examples/join-advisor');
-const examplePath = resolve(exampleDir, 'join-advisor.formwork.json');
-const example = () => JSON.parse(readFileSync(examplePath, 'utf8'));
-/** Example in draft status without approval, so content edits do not trip the digest check. */
-const draft = () => {
-  const m = example();
-  m.status = 'draft';
-  delete m.approval;
-  return m;
-};
 const run = (m: unknown) => {
   const r = validateManifest(m, { manifestDir: exampleDir });
-  return { ok: r.ok, issues: r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`), warnings: r.warnings.map((w) => `${w.path}: ${w.message}`) };
+  return {
+    ok: r.ok,
+    issues: r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`),
+    warnings: r.warnings.map((w) => `${w.path}: ${w.message}`),
+  };
 };
 
 describe('validation', () => {

@@ -17,9 +17,7 @@ export const StubRef = z
   .describe('Pointer to a symbol defined in a code stub. Types and signatures live in the stub, never in the manifest.');
 export type StubRef = z.infer<typeof StubRef>;
 
-export const Change = z
-  .enum(['add', 'modify', 'remove'])
-  .describe('What this change does to the unit: create it, alter it, or delete it.');
+export const Change = z.enum(['add', 'modify', 'remove']).describe('What this change does to the unit: create it, alter it, or delete it.');
 export type Change = z.infer<typeof Change>;
 
 export const TestLevel = z

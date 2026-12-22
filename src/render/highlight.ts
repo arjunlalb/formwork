@@ -1,9 +1,9 @@
+import { declarationRegex } from '../stubs';
 import { esc } from './util';
 
 /** Pulls the declaration of `symbol` (with its leading JSDoc) out of a stub's source text. */
 export function extractStub(src: string, symbol: string): string | null {
-  const re = new RegExp(`^[ \\t]*export\\s+(?:declare\\s+)?(?:abstract\\s+)?(interface|type|class|function|const|enum)\\s+${symbol}\\b`, 'm');
-  const m = re.exec(src);
+  const m = declarationRegex(symbol, 'm').exec(src);
   if (!m) return null;
   const kind = m[1] ?? '';
   let start = m.index;
@@ -35,14 +35,20 @@ export function extractStub(src: string, symbol: string): string | null {
 /** Single-pass TypeScript highlighter (comments, strings, keywords). */
 export function colorizeTs(code: string): string {
   // single pass over the raw text so keywords inside comments are never re-wrapped, and our own markup is never re-scanned
-  const re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|('[^'\n]*'|"[^"\n]*"|`[^`\n]*`)|\b(import|export|declare|interface|type|class|function|const|enum|readonly|extends|implements|async|abstract|keyof|typeof|new|return)\b|\bfrom(?=\s*['"])/g;
-  let out = '', last = 0, m: RegExpExecArray | null;
+  const re =
+    /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|('[^'\n]*'|"[^"\n]*"|`[^`\n]*`)|\b(import|export|declare|interface|type|class|function|const|enum|readonly|extends|implements|async|abstract|keyof|typeof|new|return)\b|\bfrom(?=\s*['"])/g;
+  let out = '',
+    last = 0,
+    m: RegExpExecArray | null;
   while ((m = re.exec(code))) {
     out += esc(code.slice(last, m.index));
     // comments are wrapped per line so every '\n' sits between balanced spans (line-numbered view splits on it)
     out +=
       m[1] !== undefined
-        ? m[1].split('\n').map((l) => `<span class="cm">${esc(l)}</span>`).join('\n')
+        ? m[1]
+            .split('\n')
+            .map((l) => `<span class="cm">${esc(l)}</span>`)
+            .join('\n')
         : m[2] !== undefined
           ? esc(m[2])
           : `<span class="kw">${esc(m[3] ?? 'from')}</span>`;
