@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { approveManifest } from './approve';
 import { TARGETS, writeDist, type Target } from './dist';
 import { combined, PACKAGE_ROOT, reference, template } from './instructions';
+import { applyInstall, planInstall } from './install';
 import { inventory, listTable } from './inventory';
 import { registerManifest, trackDir, untrack } from './registry';
 import { DEFAULT_PORT, openInBrowser, startViewer } from './viewer/server';
@@ -22,6 +23,7 @@ usage:
   formwork-cli tests <manifest> [--json]             derive the test plan (scenarios, edges, invariants, transitions)
   formwork-cli approve <manifest> --by <name>        lock as approved (human step; only after the user says yes)
   formwork-cli dist [--out dist] [--target t ...]    generate copyable agent instructions; targets: ${TARGETS.join(', ')} (default: all)
+  formwork-cli install [--target t ...] [--global] [--yes]   write the instructions where your agent reads them (dry run unless --yes)
   formwork-cli track <dir...>                        find *.formwork.json under folders and remember them (registry in ~/.formwork)
   formwork-cli untrack <path...> | --missing         forget manifests or folders (files are never touched)
   formwork-cli list [--json]                         every tracked manifest with status and health
@@ -53,6 +55,8 @@ try {
       port: { type: 'string' },
       open: { type: 'boolean' },
       missing: { type: 'boolean' },
+      global: { type: 'boolean' },
+      yes: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -71,6 +75,7 @@ const COMMANDS = [
   'tests',
   'approve',
   'dist',
+  'install',
   'setup',
   'track',
   'untrack',
@@ -90,6 +95,7 @@ const allowed: Record<string, string[]> = {
   tests: ['json'],
   approve: ['by'],
   dist: ['out', 'target'],
+  install: ['target', 'global', 'yes'],
   setup: ['print'],
   track: [],
   untrack: ['missing'],
@@ -165,6 +171,21 @@ switch (command) {
         "  mcp        -> merge mcp/mcp.json into your agent's MCP config",
       ].join('\n'),
     );
+    break;
+  }
+  case 'install': {
+    const picked = values.target ?? TARGETS.filter((t) => t !== 'mcp');
+    const bad = picked.filter((t) => !(TARGETS as readonly string[]).includes(t));
+    if (bad.length) fail(2, `error: unknown target ${bad.join(', ')} (choose from ${TARGETS.join(', ')})`);
+    const { actions, skipped } = planInstall(picked as Target[], { cwd: process.cwd(), home: homedir(), global: values.global });
+    for (const a of actions) console.log(`${a.status.padEnd(9)} ${a.path}${a.note ? `  (${a.note})` : ''}`);
+    skipped.forEach((s) => console.warn(`! ${s}`));
+    if (values.yes) {
+      const written = applyInstall(actions);
+      console.log(written.length ? `Wrote ${written.length} file(s).` : 'Nothing to change.');
+    } else if (actions.some((a) => a.status !== 'unchanged')) console.log('\nDry run. Re-run with --yes to write these files.');
+    if (!picked.includes('mcp'))
+      console.log('MCP tools are separate: add --target mcp (writes .mcp.json), or see `formwork-cli dist --target mcp`.');
     break;
   }
   case 'track': {

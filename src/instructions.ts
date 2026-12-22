@@ -9,6 +9,9 @@ const read = (name: string) => readFileSync(join(PACKAGE_ROOT, 'instructions', n
 export const DESCRIPTION =
   'Use BEFORE implementing any change that spans multiple files/modules, adds or alters an exported interface, public API, service or component boundary, or makes a hard-to-reverse architectural decision; also when asked to write a plan for such work. Produces a reviewable design record (code stubs for types/signatures + a schema-validated manifest of boundaries, edges, contracts, scenarios, decisions) that is approved by the user before any implementation, and that drives test-first implementation. Skip for single-file edits, local bugfixes, in-module refactors, docs and test-only changes.';
 
+/** One-paragraph trigger for MCP clients that surface server instructions. */
+export const TRIGGER = `Before any change that spans several files or modules, adds or alters an exported interface or service boundary, or makes a hard-to-reverse architectural decision, write a formwork manifest first (\`formwork-cli guide\`), run \`formwork-cli validate\`, and wait for the user to approve it before implementing. Skip this for single-file edits, local bug fixes and docs.`;
+
 export const workflow = () => read('workflow.md');
 export const reference = () => read('reference.md');
 export const template = () => read('template.formwork.json');

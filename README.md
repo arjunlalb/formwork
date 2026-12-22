@@ -30,6 +30,7 @@ formwork-cli validate <manifest> [--json]      # errors block (exit 1), warnings
 formwork-cli render <manifest> [--out f.html]  # self-contained HTML review page
 formwork-cli tests <manifest> [--json]         # derive the test plan (see below)
 formwork-cli approve <manifest> --by "Name"    # human step: lock after the user says yes
+formwork-cli install [--target t ...] [--global] [--yes] # put the instructions where your agent reads them
 formwork-cli dist [--out dist] [--target t]    # generate agent instructions to copy (see below)
 formwork-cli track [dir...] | untrack <path...> # register manifests in the local registry
 formwork-cli list [--json]                     # tracked manifests with status and health
@@ -57,9 +58,20 @@ Agent-agnostic by design: one canonical set of instructions in [instructions/](i
 
 `custom-commit-and-document` ([extras/claude/](extras/claude/)) is a Claude-only add-on that links the formwork into commits and devlogs.
 
+### Install
+
+```bash
+formwork-cli install            # dry run: shows what would be written
+formwork-cli install --yes      # claude (.claude/skills), AGENTS.md block, cursor, copilot, in the current repo
+formwork-cli install --yes --global --target claude   # Claude skill under ~/.claude
+formwork-cli install --yes --target mcp               # merge the server into <repo>/.mcp.json
+```
+
+It only writes files it owns: skill/rule files are overwritten with the current version, `AGENTS.md` gets a block between `formwork` markers (the rest is untouched), and `.mcp.json` keeps its other servers (an unparseable one is left alone). Nothing is written without `--yes`.
+
 ### MCP
 
-`formwork-cli mcp` is a local stdio server (no network, no hosted service). Tools: `formwork_validate`, `formwork_render`, `formwork_test_plan`, `formwork_guide`. There is deliberately **no approve tool**: approval is a human decision, so an agent cannot lock its own spec. Config:
+`formwork-cli mcp` is a local stdio server (no network, no hosted service). Tools: `formwork_validate`, `formwork_render`, `formwork_test_plan`, `formwork_guide`. There is deliberately **no approve tool**: approval is a human decision, so an agent cannot lock its own spec. It also sends the trigger as server `instructions`, a `formwork` prompt, and `formwork://workflow|reference|template` resources, so an MCP-only setup gets the workflow without copying any files. Config:
 
 ```json
 { "mcpServers": { "formwork": { "command": "formwork-cli", "args": ["mcp"] } } }

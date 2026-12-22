@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { combined, reference, template, workflow } from './instructions';
+import { combined, DESCRIPTION, reference, template, TRIGGER, workflow } from './instructions';
 import { registerManifest } from './registry';
 import { renderHtml } from './render';
 import { deriveTestPlan } from './testplan';
@@ -20,7 +20,21 @@ const path = z.string().min(1).describe('Path to the *.formwork.json manifest (a
  * a CLI step (`formwork-cli approve`), so an agent cannot lock its own spec.
  */
 export function createServer(): McpServer {
-  const server = new McpServer({ name: 'formwork', version: '0.1.0' });
+  const server = new McpServer({ name: 'formwork', version: '0.1.0' }, { instructions: TRIGGER });
+
+  server.registerPrompt('formwork', { title: 'Write a formwork manifest', description: DESCRIPTION }, () => ({
+    messages: [{ role: 'user' as const, content: { type: 'text' as const, text: combined() } }],
+  }));
+
+  const docs = {
+    workflow: ['Formwork workflow', 'text/markdown', workflow],
+    reference: ['Formwork field reference', 'text/markdown', reference],
+    template: ['Formwork starter manifest', 'application/json', template],
+  } as const;
+  for (const [name, [title, mimeType, get]] of Object.entries(docs)) {
+    const uri = `formwork://${name}`;
+    server.registerResource(name, uri, { title, mimeType }, () => ({ contents: [{ uri, mimeType, text: get() }] }));
+  }
 
   server.registerTool(
     'formwork_validate',
