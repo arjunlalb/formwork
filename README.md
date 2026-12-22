@@ -42,7 +42,7 @@ npm run lint:fix     # ESLint autofix
 npm run format       # Prettier write
 ```
 
-`typescript` is pinned to 6.x because typescript-eslint does not support TypeScript 7 yet; it is only used for `tsc --noEmit`.
+Dependencies use caret ranges and are kept at their latest versions (`npm outdated` should be empty). `tsc` is TypeScript 7 (`@typescript/native`); `typescript` is aliased to `@typescript/typescript6` because typescript-eslint needs the TS 6 API until it supports TS 7.1.
 
 ## What's implemented
 
