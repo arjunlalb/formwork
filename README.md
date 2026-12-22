@@ -88,6 +88,18 @@ Manifests live wherever you keep them in your repos. formwork never copies them;
 
 The viewer is read-only (GET/HEAD only), binds to `127.0.0.1`, rejects foreign `Host` headers, serves only registered manifests by key (never a path from the request) and shows the review page under a locked-down CSP.
 
+## Updating
+
+formwork is used from a git checkout, so updating is a pull:
+
+```bash
+formwork-cli update          # git pull --ff-only, plus npm install if dependencies changed
+formwork-cli install --check # are the copies I installed still current? (exit 1 if not)
+formwork-cli install --yes   # refresh them
+```
+
+Restart any running MCP server or viewer afterwards. Files copied by `install` (the Claude skill, the `AGENTS.md` block, cursor/copilot rules, `.mcp.json`) do not update on their own, so run `install --check` after each update.
+
 ## Development
 
 ```bash

@@ -6,6 +6,7 @@ import { approveManifest } from './approve';
 import { TARGETS, writeDist, type Target } from './dist';
 import { combined, PACKAGE_ROOT, reference, template } from './instructions';
 import { applyInstall, planInstall } from './install';
+import { updateSelf } from './update';
 import { inventory, listTable } from './inventory';
 import { homeDir, registerManifest, trackDir, untrack } from './registry';
 import { DEFAULT_PORT, openInBrowser, startViewer } from './viewer/server';
@@ -23,7 +24,8 @@ usage:
   formwork-cli tests <manifest> [--json]             derive the test plan (scenarios, edges, invariants, transitions)
   formwork-cli approve <manifest> --by <name>        lock as approved (human step; only after the user says yes)
   formwork-cli dist [--out dist] [--target t ...]    generate copyable agent instructions; targets: ${TARGETS.join(', ')} (default: all)
-  formwork-cli install [--target t ...] [--yes]   write the instructions where your agent reads them (dry run unless --yes)
+  formwork-cli install [--target t ...] [--yes | --check]   write the instructions where your agent reads them (dry run unless --yes)
+  formwork-cli update                                pull the latest formwork (git), then see install --check
   formwork-cli track <dir...>                        find *.formwork.json under folders and remember them (registry in ~/.formwork)
   formwork-cli untrack <path...> | --missing         forget manifests or folders (files are never touched)
   formwork-cli list [--json]                         every tracked manifest with status and health
@@ -56,6 +58,7 @@ try {
       open: { type: 'boolean' },
       missing: { type: 'boolean' },
       yes: { type: 'boolean' },
+      check: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -75,6 +78,7 @@ const COMMANDS = [
   'approve',
   'dist',
   'install',
+  'update',
   'setup',
   'track',
   'untrack',
@@ -94,7 +98,8 @@ const allowed: Record<string, string[]> = {
   tests: ['json'],
   approve: ['by'],
   dist: ['out', 'target'],
-  install: ['target', 'yes'],
+  install: ['target', 'yes', 'check'],
+  update: [],
   setup: ['print'],
   track: [],
   untrack: ['missing'],
@@ -179,7 +184,13 @@ switch (command) {
     const { actions, skipped } = planInstall(picked as Target[], { cwd: process.cwd(), home: homedir() });
     for (const a of actions) console.log(`${a.status.padEnd(9)} ${a.path}${a.note ? `  (${a.note})` : ''}`);
     skipped.forEach((s) => console.warn(`! ${s}`));
-    if (values.yes) {
+    if (values.check) {
+      const stale = actions.filter((a) => a.status !== 'unchanged');
+      console.log(
+        stale.length ? `\n${stale.length} file(s) differ from this formwork version. Run: formwork-cli install --yes` : '\nUp to date.',
+      );
+      process.exitCode = stale.length ? 1 : 0;
+    } else if (values.yes) {
       const { written, failed } = applyInstall(actions, [join(PACKAGE_ROOT, 'dist', 'install'), join(homeDir(), 'fallback')]);
       console.log(written.length ? `Wrote ${written.length} file(s).` : failed.length ? '' : 'Nothing to change.');
       for (const f of failed) {
@@ -190,6 +201,13 @@ switch (command) {
     } else if (actions.some((a) => a.status !== 'unchanged')) console.log('\nDry run. Re-run with --yes to write these files.');
     if (!picked.includes('mcp'))
       console.log('MCP tools are separate: add --target mcp (writes .mcp.json), or see `formwork-cli dist --target mcp`.');
+    break;
+  }
+  case 'update': {
+    const r = updateSelf(PACKAGE_ROOT);
+    r.steps.forEach((s) => console.log(s));
+    if (!r.ok) fail(1, `error: update failed: ${r.error}`);
+    if (r.changed) console.log('Restart any running MCP server or viewer, then check installed copies: formwork-cli install --check');
     break;
   }
   case 'track': {
