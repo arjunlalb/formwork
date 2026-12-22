@@ -7,7 +7,7 @@ import { TARGETS, writeDist, type Target } from './dist';
 import { combined, PACKAGE_ROOT, reference, template } from './instructions';
 import { applyInstall, planInstall } from './install';
 import { inventory, listTable } from './inventory';
-import { registerManifest, trackDir, untrack } from './registry';
+import { homeDir, registerManifest, trackDir, untrack } from './registry';
 import { DEFAULT_PORT, openInBrowser, startViewer } from './viewer/server';
 import { serveStdio } from './mcp';
 import { renderHtml } from './render';
@@ -180,8 +180,13 @@ switch (command) {
     for (const a of actions) console.log(`${a.status.padEnd(9)} ${a.path}${a.note ? `  (${a.note})` : ''}`);
     skipped.forEach((s) => console.warn(`! ${s}`));
     if (values.yes) {
-      const written = applyInstall(actions);
-      console.log(written.length ? `Wrote ${written.length} file(s).` : 'Nothing to change.');
+      const { written, failed } = applyInstall(actions, join(homeDir(), 'fallback'));
+      console.log(written.length ? `Wrote ${written.length} file(s).` : failed.length ? '' : 'Nothing to change.');
+      for (const f of failed) {
+        console.error(`✗ could not write ${f.action.path}: ${f.error}`);
+        console.error(f.fallback ? `  saved a copy to copy by hand: ${f.fallback}` : '  could not save a fallback copy either');
+      }
+      if (failed.length) process.exitCode = 1;
     } else if (actions.some((a) => a.status !== 'unchanged')) console.log('\nDry run. Re-run with --yes to write these files.');
     if (!picked.includes('mcp'))
       console.log('MCP tools are separate: add --target mcp (writes .mcp.json), or see `formwork-cli dist --target mcp`.');

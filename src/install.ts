@@ -23,6 +23,10 @@ export interface Action {
   note?: string;
   /** Full file content to write (already merged for AGENTS.md and .mcp.json). */
   content: string;
+  /** Unmerged generated content, kept for manual copying when the direct write fails. */
+  raw: string;
+  /** Path relative to the target's own folder, used to lay out the fallback copy. */
+  rel: string;
 }
 
 const read = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : undefined);
@@ -61,15 +65,23 @@ export function planInstall(targets: readonly Target[], o: InstallOptions): { ac
       const inner = rel.slice(rel.indexOf('/') + 1);
       if (target === 'claude') {
         const path = join(o.home, '.claude', inner);
-        actions.push({ target, path, status: statusOf(read(path), content), content });
+        actions.push({ target, path, status: statusOf(read(path), content), content, raw: content, rel: inner });
       } else if (target === 'cursor' || target === 'copilot') {
         const path = join(o.cwd, inner);
-        actions.push({ target, path, status: statusOf(read(path), content), content });
+        actions.push({ target, path, status: statusOf(read(path), content), content, raw: content, rel: inner });
       } else if (target === 'agents-md') {
         const path = join(o.cwd, 'AGENTS.md');
         const existing = read(path);
         const merged = mergeBlock(existing, content);
-        actions.push({ target, path, status: statusOf(existing, merged), note: 'formwork block between markers', content: merged });
+        actions.push({
+          target,
+          path,
+          status: statusOf(existing, merged),
+          note: 'formwork block between markers',
+          content: merged,
+          raw: content,
+          rel: inner,
+        });
       } else if (inner === 'mcp.json') {
         const path = join(o.cwd, '.mcp.json');
         const existing = read(path);
@@ -82,6 +94,8 @@ export function planInstall(targets: readonly Target[], o: InstallOptions): { ac
             status: statusOf(existing, merged),
             note: 'adds the "formwork" server, keeps other entries',
             content: merged,
+            raw: content,
+            rel: inner,
           });
         } catch (e) {
           skipped.push(
@@ -95,14 +109,38 @@ export function planInstall(targets: readonly Target[], o: InstallOptions): { ac
   return { actions, skipped };
 }
 
-/** Writes only the actions that change something. Returns the paths written. */
-export function applyInstall(actions: readonly Action[]): string[] {
+export interface Failure {
+  action: Action;
+  error: string;
+  /** Where the generated file was saved for manual copying (undefined if that failed too). */
+  fallback?: string;
+}
+
+/**
+ * Writes only the actions that change something. A failed write never aborts the rest: the generated
+ * content is saved under `fallbackDir/<target>/<rel>` (outside any repo) so it can be copied by hand.
+ */
+export function applyInstall(actions: readonly Action[], fallbackDir: string): { written: string[]; failed: Failure[] } {
   const written: string[] = [];
+  const failed: Failure[] = [];
   for (const a of actions) {
     if (a.status === 'unchanged') continue;
-    mkdirSync(dirname(a.path), { recursive: true });
-    writeFileSync(a.path, a.content);
-    written.push(a.path);
+    try {
+      mkdirSync(dirname(a.path), { recursive: true });
+      writeFileSync(a.path, a.content);
+      written.push(a.path);
+    } catch (e) {
+      const f: Failure = { action: a, error: (e as Error).message };
+      try {
+        const copy = join(fallbackDir, a.target, a.rel);
+        mkdirSync(dirname(copy), { recursive: true });
+        writeFileSync(copy, a.raw);
+        f.fallback = copy;
+      } catch {
+        // the fallback folder is not writable either; the error above is still reported
+      }
+      failed.push(f);
+    }
   }
-  return written;
+  return { written, failed };
 }

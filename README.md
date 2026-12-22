@@ -67,7 +67,7 @@ formwork-cli install --yes --target claude            # only the Claude skill, u
 formwork-cli install --yes --target mcp               # merge the server into <repo>/.mcp.json
 ```
 
-It only writes files it owns: skill/rule files are overwritten with the current version, `AGENTS.md` gets a block between `formwork` markers (the rest is untouched), and `.mcp.json` keeps its other servers (an unparseable one is left alone). Nothing is written without `--yes`.
+It only writes files it owns: skill/rule files are overwritten with the current version, `AGENTS.md` gets a block between `formwork` markers (the rest is untouched), and `.mcp.json` keeps its other servers (an unparseable one is left alone). Nothing is written without `--yes`. If a write fails (permissions, read-only folder), the rest still go ahead, the command exits 1, and the generated file is saved under `~/.formwork/fallback/<target>/` (outside any repo, so nothing to gitignore) with its path printed so you can copy it by hand.
 
 ### MCP
 

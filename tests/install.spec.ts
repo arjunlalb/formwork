@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -40,7 +40,8 @@ describe('install', () => {
     const plan = planInstall(['claude', 'agents-md', 'cursor', 'copilot', 'mcp'], { cwd, home });
     expect(plan.actions.every((a) => a.status === 'new')).toBe(true);
     expect(existsSync(join(cwd, 'AGENTS.md'))).toBe(false);
-    const written = applyInstall(plan.actions);
+    const { written, failed } = applyInstall(plan.actions, join(tmp(), 'fb'));
+    expect(failed).toEqual([]);
     expect(written.length).toBe(plan.actions.length);
     expect(existsSync(join(home, '.claude/skills/formwork/SKILL.md'))).toBe(true);
     expect(existsSync(join(cwd, '.cursor/rules/formwork.mdc'))).toBe(true);
@@ -51,9 +52,26 @@ describe('install', () => {
   it('puts the Claude skill under home, never in the project', () => {
     const cwd = tmp();
     const home = tmp();
-    applyInstall(planInstall(['claude'], { cwd, home }).actions);
+    applyInstall(planInstall(['claude'], { cwd, home }).actions, join(tmp(), 'fb'));
     expect(existsSync(join(home, '.claude/skills/formwork/SKILL.md'))).toBe(true);
     expect(existsSync(join(cwd, '.claude'))).toBe(false);
+  });
+  it('saves a copy for manual use when the direct write fails, and keeps going', () => {
+    const cwd = tmp();
+    const home = tmp();
+    const fb = join(tmp(), 'fb');
+    mkdirSync(join(cwd, '.cursor'));
+    chmodSync(join(cwd, '.cursor'), 0o555);
+    try {
+      const { written, failed } = applyInstall(planInstall(['cursor', 'agents-md'], { cwd, home }).actions, fb);
+      expect(failed).toHaveLength(1);
+      expect(failed[0]!.action.target).toBe('cursor');
+      expect(readFileSync(failed[0]!.fallback!, 'utf8')).toContain('formwork-cli validate');
+      expect(failed[0]!.fallback!.startsWith(fb)).toBe(true);
+      expect(written).toEqual([join(cwd, 'AGENTS.md')]);
+    } finally {
+      chmodSync(join(cwd, '.cursor'), 0o755);
+    }
   });
   it('skips an unparseable .mcp.json instead of overwriting it', () => {
     const cwd = tmp();
