@@ -118,9 +118,10 @@ export interface Failure {
 
 /**
  * Writes only the actions that change something. A failed write never aborts the rest: the generated
- * content is saved under `fallbackDir/<target>/<rel>` (outside any repo) so it can be copied by hand.
+ * content is saved under `<fallbackDir>/<target>/<rel>` so it can be copied by hand. The first writable folder
+ * in `fallbackDirs` wins.
  */
-export function applyInstall(actions: readonly Action[], fallbackDir: string): { written: string[]; failed: Failure[] } {
+export function applyInstall(actions: readonly Action[], fallbackDirs: readonly string[]): { written: string[]; failed: Failure[] } {
   const written: string[] = [];
   const failed: Failure[] = [];
   for (const a of actions) {
@@ -131,13 +132,16 @@ export function applyInstall(actions: readonly Action[], fallbackDir: string): {
       written.push(a.path);
     } catch (e) {
       const f: Failure = { action: a, error: (e as Error).message };
-      try {
-        const copy = join(fallbackDir, a.target, a.rel);
-        mkdirSync(dirname(copy), { recursive: true });
-        writeFileSync(copy, a.raw);
-        f.fallback = copy;
-      } catch {
-        // the fallback folder is not writable either; the error above is still reported
+      for (const dir of fallbackDirs) {
+        try {
+          const copy = join(dir, a.target, a.rel);
+          mkdirSync(dirname(copy), { recursive: true });
+          writeFileSync(copy, a.raw);
+          f.fallback = copy;
+          break;
+        } catch {
+          // try the next folder; the original error is still reported
+        }
       }
       failed.push(f);
     }

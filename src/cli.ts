@@ -180,7 +180,7 @@ switch (command) {
     for (const a of actions) console.log(`${a.status.padEnd(9)} ${a.path}${a.note ? `  (${a.note})` : ''}`);
     skipped.forEach((s) => console.warn(`! ${s}`));
     if (values.yes) {
-      const { written, failed } = applyInstall(actions, join(homeDir(), 'fallback'));
+      const { written, failed } = applyInstall(actions, [join(PACKAGE_ROOT, 'dist', 'install'), join(homeDir(), 'fallback')]);
       console.log(written.length ? `Wrote ${written.length} file(s).` : failed.length ? '' : 'Nothing to change.');
       for (const f of failed) {
         console.error(`✗ could not write ${f.action.path}: ${f.error}`);
