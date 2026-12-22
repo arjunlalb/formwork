@@ -1,0 +1,231 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schema-based JoinAdvisor library — formwork</title><script>try{var t=localStorage.getItem('fw-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>
+/* shadcn/ui "zinc" tokens, light + dark */
+:root{--bg:#fff;--fg:#09090b;--mut:#71717a;--card:#fff;--line:#e4e4e7;--acc:#18181b;--sec:#f4f4f5;--code:#f4f4f5;--ring:#a1a1aa;
+--add:#15803d;--addbg:#f0fdf4;--addln:#bbf7d0;--mod:#b45309;--modbg:#fffbeb;--modln:#fde68a;--rem:#dc2626;--rembg:#fef2f2;--remln:#fecaca;
+--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--r:8px}
+:root[data-theme=dark]{--bg:#09090b;--fg:#fafafa;--mut:#a1a1aa;--card:#09090b;--line:#27272a;--acc:#fafafa;--sec:#18181b;--code:#18181b;--ring:#52525b;
+--add:#4ade80;--addbg:#052e16;--addln:#14532d;--mod:#fbbf24;--modbg:#2a1b05;--modln:#78350f;--rem:#f87171;--rembg:#2c0b0b;--remln:#7f1d1d;
+--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#09090b;--fg:#fafafa;--mut:#a1a1aa;--card:#09090b;--line:#27272a;--acc:#fafafa;--sec:#18181b;--code:#18181b;--ring:#52525b;
+--add:#4ade80;--addbg:#052e16;--addln:#14532d;--mod:#fbbf24;--modbg:#2a1b05;--modln:#78350f;--rem:#f87171;--rembg:#2c0b0b;--remln:#7f1d1d;
+--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}}
+:root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+.theme{position:fixed;bottom:16px;left:16px;z-index:10;display:inline-flex;align-items:center;gap:6px;font:500 12px ui-sans-serif,system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.theme:hover{background:var(--sec)}.theme:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.theme svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme .i-sun{display:none}:root[data-theme=dark] .theme .i-sun{display:block}:root[data-theme=dark] .theme .i-moon{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .theme .i-sun{display:block}:root:not([data-theme=light]) .theme .i-moon{display:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:32px;align-self:start;font-size:13px;border-right:1px solid var(--line);padding-right:16px}
+nav .t{font-weight:600;margin-bottom:12px;font-size:14px}
+nav a{display:flex;justify-content:space-between;color:var(--mut);text-decoration:none;padding:5px 8px;margin:0 -8px;border-radius:6px}
+nav a:hover{background:var(--sec);color:var(--fg)}nav .cnt{font-variant-numeric:tabular-nums;opacity:.8}
+main{min-width:0}
+h1{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.025em;margin:0 0 10px}
+h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:48px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+h3{font-size:14px;font-weight:600;margin:0;letter-spacing:-.005em}
+.meta{color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:10px 0}
+.card.bad{border-color:var(--remln)}
+.card .card{background:var(--sec);border-color:transparent}
+.brief{font-size:15px}.brief ol{margin:6px 0 0;padding-left:20px}.brief li{margin:2px 0}
+.lbl-s{font-size:12px;font-weight:500;color:var(--mut);margin:14px 0 4px}
+.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:500;line-height:1;border-radius:6px;padding:4px 8px;border:1px solid var(--line);white-space:nowrap;color:var(--fg)}
+h2 .pill{font-size:11px;padding:3px 7px;color:var(--mut);background:var(--sec);border-color:transparent;font-variant-numeric:tabular-nums}
+.p-add,.p-ok,.p-verified,.p-easy,.p-low{color:var(--add);background:var(--addbg);border-color:var(--addln)}
+.p-modify,.p-warn,.p-medium,.p-unverified,.p-costly,.p-edge{color:var(--mod);background:var(--modbg);border-color:var(--modln)}
+.p-remove,.p-bad,.p-high,.p-forbidden,.p-error,.p-blocking{color:var(--rem);background:var(--rembg);border-color:var(--remln)}
+.p-draft,.p-in-review{background:var(--sec);border-color:transparent}
+.id{display:inline-flex;white-space:nowrap;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);text-decoration:none;border-radius:5px;padding:2px 6px;background:var(--sec)}
+a.id:hover{color:var(--fg);background:var(--line)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row .grow{flex:1;min-width:0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0 0}
+.kw{color:var(--fg);font-weight:600}.cm{color:var(--mut);font-style:italic}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:3px 0}
+.graphbox{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px;
+background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+svg.graph{max-width:100%;height:auto}svg text{font:12px ui-sans-serif,system-ui,sans-serif;fill:var(--fg)}
+svg .sub,svg .lbl{fill:var(--mut);font-size:11px}svg .lbl{paint-order:stroke;stroke:var(--card);stroke-width:4px}svg .nm{font-weight:600;font-size:13px}
+.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.25}
+.node.ch-add rect{fill:var(--addbg);stroke:var(--addln)}.node.ch-modify rect{fill:var(--modbg);stroke:var(--modln)}
+.node.ch-remove rect{fill:var(--rembg);stroke:var(--remln);stroke-dasharray:4 3}
+.node.initial rect{stroke:var(--fg);stroke-width:1.75}
+svg a{cursor:pointer}svg a:hover .node rect{stroke:var(--ring);stroke-width:2}
+.edge path{fill:none;stroke:var(--mut);stroke-width:1.4}.edge rect{fill:var(--card);stroke:var(--line)}
+.edge.forbidden path{stroke:var(--bad);stroke-dasharray:5 4}.edge.forbidden text{fill:var(--bad)}
+.ah{fill:var(--mut)}.ah-bad{fill:var(--bad)}
+.legend{font-size:12px;color:var(--mut);margin:10px 2px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.banner{padding:12px 16px;border-radius:var(--r);margin:12px 0;border:1px solid var(--line);font-size:13.5px}
+.banner b{font-weight:600}.banner.bad{border-color:var(--remln);color:var(--rem)}.banner.bad b{color:var(--rem)}
+.gwt{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;margin-top:8px}
+.gwt b{color:var(--mut);font-weight:500;font-size:12.5px}
+details.stub>summary{cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+details.stub>summary::-webkit-details-marker{display:none}details.stub>summary::before{content:"▸";color:var(--mut);font-size:11px}details.stub[open]>summary::before{content:"▾"}
+pre.src{counter-reset:ln;padding:12px 0}pre.src .ln{display:block;padding:0 14px 0 0;counter-increment:ln}
+pre.src .ln::before{content:counter(ln);display:inline-block;width:42px;padding-right:14px;text-align:right;color:var(--mut);opacity:.6;user-select:none}
+pre.src .ln:target{background:var(--modbg);box-shadow:inset 2px 0 var(--mod)}
+ol.g{list-style:none;margin:4px 0;padding:0}ol.g li{display:flex;gap:10px;align-items:baseline;margin:4px 0}
+.gn{font:11px ui-monospace,Menlo,monospace;color:var(--mut);min-width:22px}.cov{display:inline-flex;gap:4px;flex-wrap:wrap}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--sec);padding:2px 5px;border-radius:5px}
+.empty{color:var(--mut);font-size:13px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}nav{display:none}}
+@media print{:root,:root[data-theme=dark],:root:not([data-theme=light]){--bg:#fff;--fg:#09090b;--mut:#71717a;--card:#fff;--line:#e4e4e7;--acc:#18181b;--sec:#f4f4f5;--code:#f4f4f5;--ring:#a1a1aa;
+--add:#15803d;--addbg:#f0fdf4;--addln:#bbf7d0;--mod:#b45309;--modbg:#fffbeb;--modln:#fde68a;--rem:#dc2626;--rembg:#fef2f2;--remln:#fecaca;
+--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--r:8px}nav,.theme{display:none}.wrap{display:block}}
+</style></head><body>
+<button class="theme" type="button" id="theme" aria-label="Toggle light and dark theme" title="Toggle light / dark (saved in this browser)"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span id="theme-l">Theme</span></button><div class="wrap">
+<nav><div class="t">join-advisor</div><a href="#s-brief">Review brief</a><a href="#s-attention">Needs your attention<span class="cnt">3</span></a><a href="#s-scope">Scope</a><a href="#s-components">Components &amp; edges<span class="cnt">5</span></a><a href="#s-contracts">Contracts &amp; scenarios<span class="cnt">5</span></a><a href="#s-stubs">Stubs (full source)<span class="cnt">4</span></a><a href="#s-invariants">Invariants<span class="cnt">3</span></a><a href="#s-decisions">Decisions<span class="cnt">2</span></a><a href="#s-assumptions">Assumptions<span class="cnt">2</span></a><a href="#s-risks">Risks<span class="cnt">1</span></a><a href="#s-questions">Open questions<span class="cnt">1</span></a></nav>
+<main>
+<h1>Schema-based JoinAdvisor library</h1>
+<div class="meta"><span class="id">join-advisor</span><span class="pill p-ok">approved</span><span>schema v0.2</span></div>
+<div class="banner ok"><b>Approved, unchanged since approval.</b>
+        By Example Reviewer · 2026-12-20T09:01:58.247Z · digest <code>b89251293bfa…</code></div><div class="banner ok"><b>Review size 33</b> of 40<div class="meta" style="margin-top:2px">5 components · 3 edges · 5 contracts · 11 scenarios · 3 invariants · 2 decisions · 2 assumptions · 1 risk · 1 open question</div></div><div class="banner warn"><b>Validator warnings</b><ul class="tight"><li><code>contracts[0]</code> &quot;c-joinable&quot; has no scenario `covers`; cannot tell which guarantees are exemplified</li><li><code>contracts[1]</code> &quot;c-keys&quot; has no scenario `covers`; cannot tell which guarantees are exemplified</li><li><code>contracts[2]</code> &quot;c-validate&quot; has no scenario `covers`; cannot tell which guarantees are exemplified</li><li><code>contracts[3]</code> &quot;c-factory&quot; has no scenario `covers`; cannot tell which guarantees are exemplified</li><li><code>components[0]</code> add component &quot;advisor-types&quot; has no contract or state machine, so no scenarios will be derived for it</li><li><code>components[4]</code> modify component &quot;schema-api&quot; has no contract or state machine, so no scenarios will be derived for it</li><li><code>assumptions</code> 1 unverified assumption(s) at status &quot;approved&quot;: JA-A1</li></ul></div>
+<h2 id="s-brief">Review brief</h2><div class="card brief">
+      <div>Adds a pure, schema-based JoinAdvisor library so callers can ask which sources can join, which ON-keys fit, and whether a draft predicate is valid, without a backend call. Hosts may override it via DashboardConfig. The picker UI is not changed.</div>
+      <div class="lbl-s">Judge these</div><ol><li>The JoinAdvisor interface shape (three async methods, validation returned as data)</li><li>Treating empty field lists as unknown and not joinable</li><li>Default advisor stays network-free (forbidden edge to the schema API)</li></ol>
+      <div class="lbl-s">Blast radius</div><div>New exports only; DashboardConfig gains one optional field. No existing behavior changes.</div>
+      <div class="lbl-s">Intent</div><div>Let callers ask which catalog sources can join the selected ones, which ON-key pairs fit, and whether a draft predicate is valid, without a backend call.</div></div>
+<h2 id="s-attention">Needs your attention <span class="pill">3</span></h2><div class="card focus"><div class="row"><a class="id" href="#JA-D1" title="decision: Treat an empty field list as unknown and not joinable.">JA-D1</a> <span class="grow">Treat an empty field list as unknown and not joinable.</span> <span class="pill p-medium">medium confidence</span></div><div>Empty field list = not joinable may hide sources whose schema is slow to load.</div></div><div class="card focus"><div class="row"><a class="id" href="#JA-S4" title="scenario: exact outranks similar name">JA-S4</a> <span class="grow">exact outranks similar name</span> <span class="pill p-high">low confidence</span></div><div>snake/camel similar-name normalization may misrank keys.</div></div><div class="card focus"><div class="row"><a class="id" href="#JA-A1" title="assumption: Field snapshots on the request are complete once the schema has loaded.">JA-A1</a> <span class="grow">Field snapshots on the request are complete once the schema has loaded.</span> <span class="pill p-high">low confidence</span></div><div>Not checked against the real schema loader.</div></div>
+<h2 id="s-scope">Scope</h2><div class="card"><div class="lbl-s" style="margin-top:0">In scope</div><ul class="tight"><li>JoinAdvisor interface and DTOs</li><li>heuristic default implementation</li><li>fake for drawer tests</li><li>host override via DashboardConfig</li></ul><div class="lbl-s">Out of scope (needs its own manifest)</div><ul class="tight"><li>mounting the advisor in the picker UI</li><li>HttpJoinAdvisor and mock-server route</li><li>warning / suggestedJoinType output</li></ul></div>
+<h2 id="s-components">Components &amp; edges <span class="pill">5</span></h2><div class="graphbox"><svg class="graph" viewBox="0 0 798 316" width="798" role="img" aria-label="Component graph">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+      <marker id="arrow-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker>
+    </defs><g class="edge allowed"><title>api-factory injects schema-advisor (allowed) — default when no host override</title>
+        <path d="M214,260 C259,260 259,158 304,158" marker-end="url(#arrow)"/>
+        <rect x="231.6" y="200" width="54.800000000000004" height="18" rx="9"/>
+        <text x="259" y="213" text-anchor="middle">injects</text></g><g class="edge forbidden"><title>schema-advisor calls schema-api (forbidden) — default advisor answers from request snapshots only</title>
+        <path d="M494,158 C539,158 539,158 584,158" marker-end="url(#arrow-bad)"/>
+        <rect x="511.6" y="149" width="54.800000000000004" height="18" rx="9"/>
+        <text x="539" y="162" text-anchor="middle">✕ calls</text></g><g class="edge forbidden"><title>advisor-types dependsOn schema-advisor (forbidden) — types stay implementation-free</title>
+        <path d="M214,56 C259,56 259,158 304,158" marker-end="url(#arrow-bad)"/>
+        <rect x="218.8" y="98" width="80.4" height="18" rx="9"/>
+        <text x="259" y="111" text-anchor="middle">✕ dependsOn</text></g><a href="#c-advisor-types"><g class="node ch-add" transform="translate(24,24)">
+        <title>join-advisor.types — Define the JoinAdvisor contract and its request/result DTOs.</title>
+        <rect width="190" height="64" rx="8"/>
+        <text x="12" y="25" class="nm">join-advisor.types</text>
+        <text x="12" y="46" class="sub">module · add</text></g></a><a href="#c-fake-advisor"><g class="node ch-add" transform="translate(24,126)">
+        <title>createFakeJoinAdvisor — Provide a permit-all / deny-all / canned-keys test double.</title>
+        <rect width="190" height="64" rx="8"/>
+        <text x="12" y="25" class="nm">createFakeJoinAdvisor</text>
+        <text x="12" y="46" class="sub">function · add</text></g></a><a href="#c-api-factory"><g class="node ch-modify" transform="translate(24,228)">
+        <title>api-factory — Resolve the advisor: host override first, else the schema-based default.</title>
+        <rect width="190" height="64" rx="8"/>
+        <text x="12" y="25" class="nm">api-factory</text>
+        <text x="12" y="46" class="sub">module · modify</text></g></a><a href="#c-schema-advisor"><g class="node ch-add" transform="translate(304,126)">
+        <title>SchemaJoinAdvisor — Answer join questions from field snapshots already present on the request.</title>
+        <rect width="190" height="64" rx="8"/>
+        <text x="12" y="25" class="nm">SchemaJoinAdvisor</text>
+        <text x="12" y="46" class="sub">class · add</text></g></a><a href="#c-schema-api"><g class="node ch-modify" transform="translate(584,126)">
+        <title>schema API client — Existing backend schema endpoint; out of scope but must not be called by the advisor.</title>
+        <rect width="190" height="64" rx="8"/>
+        <text x="12" y="25" class="nm">schema API client</text>
+        <text x="12" y="46" class="sub">service · modify</text></g></a></svg></div>
+    <div class="legend"><span><span class="pill p-add">add</span> <span class="pill p-modify">modify</span> <span class="pill p-remove">remove</span> node colour = change</span><span>solid arrow = allowed edge</span><span style="color:var(--bad)">red dashed ✕ = forbidden edge</span></div>
+    <div class="card" id="c-advisor-types">
+          <div class="row"><h3>join-advisor.types</h3><span class="id">advisor-types</span><span class="pill p-add">add</span><span class="pill">module</span></div>
+          <div>Define the JoinAdvisor contract and its request/result DTOs.</div>
+          <div class="meta" style="margin-top:6px"><span><code>src/join/join-advisor.types.ts</code></span><span>stubs: <a class="id" href="#stub-stubs-join-advisor-types-ts">stubs/join-advisor.types.ts</a></span></div></div><div class="card" id="c-schema-advisor">
+          <div class="row"><h3>SchemaJoinAdvisor</h3><span class="id">schema-advisor</span><span class="pill p-add">add</span><span class="pill">class</span></div>
+          <div>Answer join questions from field snapshots already present on the request.</div>
+          <div class="meta" style="margin-top:6px"><span><code>src/join/schema-join-advisor.ts</code></span><span>stubs: <a class="id" href="#stub-stubs-schema-join-advisor-ts">stubs/schema-join-advisor.ts</a></span></div></div><div class="card" id="c-fake-advisor">
+          <div class="row"><h3>createFakeJoinAdvisor</h3><span class="id">fake-advisor</span><span class="pill p-add">add</span><span class="pill">function</span></div>
+          <div>Provide a permit-all / deny-all / canned-keys test double.</div>
+          <div class="meta" style="margin-top:6px"><span><code>src/join/fake-join-advisor.ts</code></span><span>stubs: <a class="id" href="#stub-stubs-fake-join-advisor-ts">stubs/fake-join-advisor.ts</a></span></div></div><div class="card" id="c-api-factory">
+          <div class="row"><h3>api-factory</h3><span class="id">api-factory</span><span class="pill p-modify">modify</span><span class="pill">module</span></div>
+          <div>Resolve the advisor: host override first, else the schema-based default.</div>
+          <div class="meta" style="margin-top:6px"><span><code>src/api/api-factory.ts</code></span><span>stubs: <a class="id" href="#stub-stubs-api-factory-ts">stubs/api-factory.ts</a></span></div></div><div class="card" id="c-schema-api">
+          <div class="row"><h3>schema API client</h3><span class="id">schema-api</span><span class="pill p-modify">modify</span><span class="pill">service</span></div>
+          <div>Existing backend schema endpoint; out of scope but must not be called by the advisor.</div>
+          <div class="meta" style="margin-top:6px"><span><code>src/api/schema-api.ts</code></span><span>no interface change</span></div></div>
+    <h3 style="margin-top:18px">Edges <span class="pill">3</span></h3><div class="card"><table><tr><th>From</th><th>Kind</th><th>To</th><th>Rule</th><th>Why</th></tr><tr ><td><a class="id" href="#c-api-factory" title="component: api-factory">api-factory</a></td><td>injects</td><td><a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a></td><td><span class="pill p-ok">allowed</span></td><td>default when no host override</td></tr><tr id="no-network"><td><a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a></td><td>calls</td><td><a class="id" href="#c-schema-api" title="component: schema API client">schema-api</a></td><td><span class="pill p-forbidden">forbidden</span></td><td>default advisor answers from request snapshots only <span class="id">no-network</span></td></tr><tr ><td><a class="id" href="#c-advisor-types" title="component: join-advisor.types">advisor-types</a></td><td>dependsOn</td><td><a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a></td><td><span class="pill p-forbidden">forbidden</span></td><td>types stay implementation-free</td></tr></table><div class="empty" style="margin-top:6px">2 forbidden edge(s) → architecture/import tests; allowed edges → integration tests.</div></div>
+<h2 id="s-contracts">Contracts &amp; scenarios <span class="pill">5</span></h2><div class="card" id="c-joinable">
+          <div class="row"><h3>SchemaJoinAdvisor</h3><span class="id">c-joinable</span><span class="grow"></span><a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a> <span class="meta">SchemaJoinAdvisor</span></div>
+          <div class="meta"><a class="id" href="#sym-stubs-schema-join-advisor-ts-SchemaJoinAdvisor">stubs/schema-join-advisor.ts → SchemaJoinAdvisor</a></div>
+          <pre><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">class</span> SchemaJoinAdvisor <span class="kw">implements</span> JoinAdvisor {
+  getJoinableSources: JoinAdvisor['getJoinableSources'];
+  suggestKeys: JoinAdvisor['suggestKeys'];
+  validatePredicate: JoinAdvisor['validatePredicate'];
+}</pre>
+          <div class="lbl-s">Guarantees (pre/post-conditions)</div><ol class="g"><li><span class="gn">G1</span><span class="grow">selected sources carry field snapshots</span></li><li><span class="gn">G2</span><span class="grow">a source with an empty field list is never returned</span></li><li><span class="gn">G3</span><span class="grow">result preserves candidate order</span></li></ol>
+          
+          
+          <div class="lbl-s">Scenarios <span class="pill">3/5</span></div>
+          <div class="card" style="margin:6px 0" id="JA-S1"><div class="row"><span class="id">JA-S1</span><b>overlapping exact key is joinable</b><span class="grow"></span><span class="pill p-ok">happy</span> <span class="pill">unit test</span><span class="pill p-high">high priority</span></div>
+                    <div class="gwt"><b>Given</b><div>selected {runs: [env_id:string]} and candidates {envs: [env_id:string]}</div><b>When</b><div>getJoinableSources is called</div><b>Then</b><div>envs is returned</div></div></div><div class="card" style="margin:6px 0" id="JA-S2"><div class="row"><span class="id">JA-S2</span><b>disjoint types are not joinable</b><span class="grow"></span><span class="pill p-edge">edge</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>selected {runs: [count:number]} and candidates {envs: [name:string]}</div><b>When</b><div>getJoinableSources is called</div><b>Then</b><div>envs is not returned</div></div></div><div class="card" style="margin:6px 0" id="JA-S3"><div class="row"><span class="id">JA-S3</span><b>empty field list is unknown, not joinable</b><span class="grow"></span><span class="pill p-edge">edge</span> <span class="pill">unit test</span><span class="pill p-high">high priority</span></div>
+                    <div class="gwt"><b>Given</b><div>candidate {envs: []}</div><b>When</b><div>getJoinableSources is called</div><b>Then</b><div>envs is not returned</div></div></div></div><div class="card" id="c-keys">
+          <div class="row"><h3>SchemaJoinAdvisor</h3><span class="id">c-keys</span><span class="grow"></span><a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a> <span class="meta">SchemaJoinAdvisor</span></div>
+          <div class="meta"><a class="id" href="#sym-stubs-schema-join-advisor-ts-SchemaJoinAdvisor">stubs/schema-join-advisor.ts → SchemaJoinAdvisor</a></div>
+          <pre><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">class</span> SchemaJoinAdvisor <span class="kw">implements</span> JoinAdvisor {
+  getJoinableSources: JoinAdvisor['getJoinableSources'];
+  suggestKeys: JoinAdvisor['suggestKeys'];
+  validatePredicate: JoinAdvisor['validatePredicate'];
+}</pre>
+          <div class="lbl-s">Guarantees (pre/post-conditions)</div><ol class="g"><li><span class="gn">G1</span><span class="grow">best match first</span></li><li><span class="gn">G2</span><span class="grow">only an exact pair is marked for auto-fill</span></li></ol>
+          
+          
+          <div class="lbl-s">Scenarios <span class="pill">2/5</span></div>
+          <div class="card" style="margin:6px 0" id="JA-S4"><div class="row"><span class="id">JA-S4</span><b>exact outranks similar name</b><span class="grow"></span><span class="pill p-ok">happy</span> <span class="pill">unit test</span><span class="pill p-high">high priority</span></div>
+                    <div class="gwt"><b>Given</b><div>left {env_id:string, id:string}, right {envId:string, env_id:string}</div><b>When</b><div>suggestKeys is called</div><b>Then</b><div>first pair is env_id/env_id with match=exact, second is env_id/envId with match=similar-name</div></div></div><div class="card" style="margin:6px 0" id="JA-S5"><div class="row"><span class="id">JA-S5</span><b>type-only match ranks last</b><span class="grow"></span><span class="pill p-edge">edge</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>left {a:number}, right {b:number}</div><b>When</b><div>suggestKeys is called</div><b>Then</b><div>single pair a/b with match=type-only</div></div></div></div><div class="card" id="c-validate">
+          <div class="row"><h3>SchemaJoinAdvisor</h3><span class="id">c-validate</span><span class="grow"></span><a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a> <span class="meta">SchemaJoinAdvisor</span></div>
+          <div class="meta"><a class="id" href="#sym-stubs-schema-join-advisor-ts-SchemaJoinAdvisor">stubs/schema-join-advisor.ts → SchemaJoinAdvisor</a></div>
+          <pre><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">class</span> SchemaJoinAdvisor <span class="kw">implements</span> JoinAdvisor {
+  getJoinableSources: JoinAdvisor['getJoinableSources'];
+  suggestKeys: JoinAdvisor['suggestKeys'];
+  validatePredicate: JoinAdvisor['validatePredicate'];
+}</pre>
+          <div class="lbl-s">Guarantees (pre/post-conditions)</div><ol class="g"><li><span class="gn">G1</span><span class="grow">never rejects for a business-invalid draft</span></li></ol>
+          <div class="lbl-s">Declared errors</div><table><tr><th>Condition</th><th>Behaviour</th></tr><tr><td>draft has no right side</td><td>valid=false, error code missing-side</td></tr><tr><td>field not in source snapshot</td><td>valid=false, error code unknown-field</td></tr><tr><td>left/right types differ</td><td>valid=false, error code type-mismatch</td></tr></table>
+          
+          <div class="lbl-s">Scenarios <span class="pill">3/5</span></div>
+          <div class="card" style="margin:6px 0" id="JA-S6"><div class="row"><span class="id">JA-S6</span><b>missing side</b><span class="grow"></span><span class="pill p-error">error</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>draft with left only</div><b>When</b><div>validatePredicate is called</div><b>Then</b><div>valid=false with missing-side; promise resolves</div></div></div><div class="card" style="margin:6px 0" id="JA-S7"><div class="row"><span class="id">JA-S7</span><b>unknown field</b><span class="grow"></span><span class="pill p-error">error</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>draft referencing runs.nope</div><b>When</b><div>validatePredicate is called</div><b>Then</b><div>valid=false with unknown-field</div></div></div><div class="card" style="margin:6px 0" id="JA-S8"><div class="row"><span class="id">JA-S8</span><b>type mismatch</b><span class="grow"></span><span class="pill p-error">error</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>left string, right number</div><b>When</b><div>validatePredicate is called</div><b>Then</b><div>valid=false with type-mismatch</div></div></div></div><div class="card" id="c-factory">
+          <div class="row"><h3>getJoinAdvisor</h3><span class="id">c-factory</span><span class="grow"></span><a class="id" href="#c-api-factory" title="component: api-factory">api-factory</a> <span class="meta">api-factory</span></div>
+          <div class="meta"><a class="id" href="#sym-stubs-api-factory-ts-getJoinAdvisor">stubs/api-factory.ts → getJoinAdvisor</a></div>
+          <pre><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">function</span> getJoinAdvisor(config: DashboardConfigJoinAdvisor): JoinAdvisor;</pre>
+          <div class="lbl-s">Guarantees (pre/post-conditions)</div><ol class="g"><li><span class="gn">G1</span><span class="grow">default instance is reused across calls</span></li></ol>
+          
+          
+          <div class="lbl-s">Scenarios <span class="pill">2/5</span></div>
+          <div class="card" style="margin:6px 0" id="JA-S9"><div class="row"><span class="id">JA-S9</span><b>host override wins</b><span class="grow"></span><span class="pill p-ok">happy</span> <span class="pill">integration test</span></div>
+                    <div class="gwt"><b>Given</b><div>config.joinAdvisor is a fake</div><b>When</b><div>getJoinAdvisor is called</div><b>Then</b><div>returns that fake</div></div></div><div class="card" style="margin:6px 0" id="JA-S10"><div class="row"><span class="id">JA-S10</span><b>default is reused</b><span class="grow"></span><span class="pill p-edge">edge</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>no override</div><b>When</b><div>getJoinAdvisor is called twice</div><b>Then</b><div>same instance both times</div></div></div></div><div class="card" id="c-fake">
+          <div class="row"><h3>createFakeJoinAdvisor</h3><span class="id">c-fake</span><span class="grow"></span><a class="id" href="#c-fake-advisor" title="component: createFakeJoinAdvisor">fake-advisor</a> <span class="meta">createFakeJoinAdvisor</span></div>
+          <div class="meta"><a class="id" href="#sym-stubs-fake-join-advisor-ts-createFakeJoinAdvisor">stubs/fake-join-advisor.ts → createFakeJoinAdvisor</a></div>
+          <pre><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">function</span> createFakeJoinAdvisor(opts: FakeJoinAdvisorOptions): JoinAdvisor;</pre>
+          
+          
+          
+          <div class="lbl-s">Scenarios <span class="pill">1/5</span></div>
+          <div class="card" style="margin:6px 0" id="JA-S11"><div class="row"><span class="id">JA-S11</span><b>deny-all returns nothing joinable</b><span class="grow"></span><span class="pill p-ok">happy</span> <span class="pill">unit test</span></div>
+                    <div class="gwt"><b>Given</b><div>mode=deny-all</div><b>When</b><div>getJoinableSources is called</div><b>Then</b><div>empty array</div></div></div></div>
+<h2 id="s-stubs">Stubs (full source) <span class="pill">4</span></h2><details class="card stub" id="stub-stubs-join-advisor-types-ts"><summary><code>stubs/join-advisor.types.ts</code> <span class="meta">39 lines · <a class="id" href="#c-advisor-types" title="component: join-advisor.types">advisor-types</a></span></summary><pre class="src"><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> FieldSnapshot {</span><span class="ln">  name: string;</span><span class="ln">  <span class="kw">type</span>: 'string' | 'number' | 'boolean' | 'timestamp';</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> SourceSnapshot {</span><span class="ln">  id: string;</span><span class="ln">  fields: FieldSnapshot[];</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> JoinableRequest {</span><span class="ln">  selected: SourceSnapshot[];</span><span class="ln">  candidates: SourceSnapshot[];</span><span class="ln">  search?: string;</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> JoinKeyPair {</span><span class="ln">  left: string;</span><span class="ln">  right: string;</span><span class="ln">  match: 'exact' | 'similar-name' | 'type-only';</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> JoinPredicateDraft {</span><span class="ln">  left?: { source: string; field: string };</span><span class="ln">  right?: { source: string; field: string };</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> PredicateValidation {</span><span class="ln">  valid: boolean;</span><span class="ln">  errors: Array&lt;{ code: 'missing-side' | 'unknown-field' | 'type-mismatch'; message: string }&gt;;</span><span class="ln">}</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> JoinAdvisor {</span><span class="ln">  <span class="cm">/** Candidates joinable with every selected source. Never rejects for business-invalid input. */</span></span><span class="ln">  getJoinableSources(req: JoinableRequest, signal?: AbortSignal): Promise&lt;SourceSnapshot[]&gt;;</span><span class="ln">  <span class="cm">/** Ranked key pairs between two sources, best first. */</span></span><span class="ln">  suggestKeys(left: SourceSnapshot, right: SourceSnapshot, signal?: AbortSignal): Promise&lt;JoinKeyPair[]&gt;;</span><span class="ln">  validatePredicate(draft: JoinPredicateDraft, sources: SourceSnapshot[], signal?: AbortSignal): Promise&lt;PredicateValidation&gt;;</span><span class="ln">}</span></pre></details><details class="card stub" id="stub-stubs-schema-join-advisor-ts"><summary><code>stubs/schema-join-advisor.ts</code> <span class="meta">7 lines · <a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a> · contracts on <a class="id" href="#sym-stubs-schema-join-advisor-ts-SchemaJoinAdvisor">SchemaJoinAdvisor</a></span></summary><pre class="src"><span class="ln"><span class="kw">import</span> <span class="kw">type</span> { JoinAdvisor } <span class="kw">from</span> './join-advisor.types';</span><span class="ln"> </span><span class="ln" id="sym-stubs-schema-join-advisor-ts-SchemaJoinAdvisor"><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">class</span> SchemaJoinAdvisor <span class="kw">implements</span> JoinAdvisor {</span><span class="ln">  getJoinableSources: JoinAdvisor['getJoinableSources'];</span><span class="ln">  suggestKeys: JoinAdvisor['suggestKeys'];</span><span class="ln">  validatePredicate: JoinAdvisor['validatePredicate'];</span><span class="ln">}</span></pre></details><details class="card stub" id="stub-stubs-fake-join-advisor-ts"><summary><code>stubs/fake-join-advisor.ts</code> <span class="meta">8 lines · <a class="id" href="#c-fake-advisor" title="component: createFakeJoinAdvisor">fake-advisor</a> · contracts on <a class="id" href="#sym-stubs-fake-join-advisor-ts-createFakeJoinAdvisor">createFakeJoinAdvisor</a></span></summary><pre class="src"><span class="ln"><span class="kw">import</span> <span class="kw">type</span> { JoinAdvisor, JoinKeyPair } <span class="kw">from</span> './join-advisor.types';</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> FakeJoinAdvisorOptions {</span><span class="ln">  mode: 'permit-all' | 'deny-all';</span><span class="ln">  keys?: JoinKeyPair[];</span><span class="ln">}</span><span class="ln"> </span><span class="ln" id="sym-stubs-fake-join-advisor-ts-createFakeJoinAdvisor"><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">function</span> createFakeJoinAdvisor(opts: FakeJoinAdvisorOptions): JoinAdvisor;</span></pre></details><details class="card stub" id="stub-stubs-api-factory-ts"><summary><code>stubs/api-factory.ts</code> <span class="meta">8 lines · <a class="id" href="#c-api-factory" title="component: api-factory">api-factory</a> · contracts on <a class="id" href="#sym-stubs-api-factory-ts-getJoinAdvisor">getJoinAdvisor</a></span></summary><pre class="src"><span class="ln"><span class="kw">import</span> <span class="kw">type</span> { JoinAdvisor } <span class="kw">from</span> './join-advisor.types';</span><span class="ln"> </span><span class="ln"><span class="kw">export</span> <span class="kw">interface</span> DashboardConfigJoinAdvisor {</span><span class="ln">  <span class="cm">/** Host override. When unset the schema-based default is used. */</span></span><span class="ln">  joinAdvisor?: JoinAdvisor;</span><span class="ln">}</span><span class="ln"> </span><span class="ln" id="sym-stubs-api-factory-ts-getJoinAdvisor"><span class="kw">export</span> <span class="kw">declare</span> <span class="kw">function</span> getJoinAdvisor(config: DashboardConfigJoinAdvisor): JoinAdvisor;</span></pre></details>
+
+<h2 id="s-invariants">Invariants <span class="pill">3</span></h2><div class="card" id="JA-I1"><div class="row"><span class="id">JA-I1</span><span class="grow">The default advisor never performs network I/O.</span><span class="pill p-ok">enforced by: lint</span></div>
+      <div class="meta">scope: <a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a></div></div><div class="card" id="JA-I2"><div class="row"><span class="id">JA-I2</span><span class="grow">AbortSignal is accepted on every method; the default and fake ignore it.</span><span class="pill p-ok">enforced by: type</span></div>
+      <div class="meta">scope: <a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a> <a class="id" href="#c-fake-advisor" title="component: createFakeJoinAdvisor">fake-advisor</a></div></div><div class="card" id="JA-I3"><div class="row"><span class="id">JA-I3</span><span class="grow">Default advisor methods complete without awaiting any I/O.</span><span class="pill p-ok">enforced by: test</span></div>
+      <div class="meta">scope: <a class="id" href="#c-schema-advisor" title="component: SchemaJoinAdvisor">schema-advisor</a></div></div>
+<h2 id="s-decisions">Decisions <span class="pill">2</span></h2><div class="card" id="JA-D1"><div class="row"><span class="id">JA-D1</span><b class="grow">Treat an empty field list as unknown and not joinable.</b><span class="pill p-costly">costly to reverse</span></div>
+      <div>Avoids suggesting joins on sources whose schema has not loaded.</div>
+      <div class="lbl-s">Rejected alternatives</div><ul class="tight"><li><b>treat as joinable</b> — produces false positives before schema load</li></ul>
+      <div class="meta">affects: <a class="id" href="#JA-S3" title="scenario: empty field list is unknown, not joinable">JA-S3</a></div></div><div class="card" id="JA-D2"><div class="row"><span class="id">JA-D2</span><b class="grow">Return validation errors as data; do not throw.</b><span class="pill p-costly">costly to reverse</span></div>
+      <div>Invalid drafts are normal UI state, not exceptions.</div>
+      <div class="lbl-s">Rejected alternatives</div><ul class="tight"><li><b>throw typed errors</b> — forces try/catch in every UI call site</li></ul>
+      <div class="meta">affects: <a class="id" href="#c-validate" title="contract: SchemaJoinAdvisor">c-validate</a></div></div>
+<h2 id="s-assumptions">Assumptions <span class="pill">2</span></h2><div class="card focus" id="JA-A1"><div class="row"><span class="id">JA-A1</span><span class="grow">Field snapshots on the request are complete once the schema has loaded.</span><span class="pill p-unverified">unverified</span></div></div><div class="card " id="JA-A2"><div class="row"><span class="id">JA-A2</span><span class="grow">DashboardConfig is the only place hosts inject service overrides.</span><span class="pill p-verified">verified</span></div><div class="meta">evidence: <code>src/api/api-factory.ts: all other getXxx() factories read DashboardConfig</code></div></div>
+<h2 id="s-risks">Risks <span class="pill">1</span></h2><div class="card" id="JA-R1"><div class="row"><span class="id">JA-R1</span><span class="grow">Similar-name normalization (snake vs camel) misranks keys.</span><span class="pill p-medium">medium severity</span></div><div class="meta">relates to: <a class="id" href="#JA-S4" title="scenario: exact outranks similar name">JA-S4</a></div></div>
+
+<h2 id="s-questions">Open questions <span class="pill">1</span></h2><div class="card focus" id="JA-Q1"><div class="row"><span class="id">JA-Q1</span><span class="grow">Should suggestedJoinType be emitted in a follow-up?</span><span class="pill p-warn">non-blocking</span></div></div>
+<p class="empty" style="margin-top:40px">Generated from <code>join-advisor.formwork.json</code>. Read-only view; edit the JSON and regenerate.</p>
+</main></div><script>(function(){var b=document.getElementById('theme'),r=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)');function cur(){return r.dataset.theme||(mq.matches?'dark':'light')}function lab(){document.getElementById('theme-l').textContent=cur()==='dark'?'Light':'Dark'}lab();mq.addEventListener&&mq.addEventListener('change',lab);b.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('fw-theme',n)}catch(e){}lab()})})();(function(){function o(){var t=document.getElementById(location.hash.slice(1));if(!t)return;var d=t.closest&&t.closest('details');if(d&&!d.open){d.open=true;t.scrollIntoView()}}addEventListener('hashchange',o);o()})()</script></body></html>
