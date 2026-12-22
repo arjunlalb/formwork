@@ -5,7 +5,7 @@ import { approveManifest } from '../src/approve';
 import { REVIEW_SIZE_WARN, validateFile, validateManifest } from '../src/validate';
 
 const exampleDir = resolve(__dirname, '../examples/join-advisor');
-const examplePath = resolve(exampleDir, 'join-advisor.change.json');
+const examplePath = resolve(exampleDir, 'join-advisor.formwork.json');
 const example = () => JSON.parse(readFileSync(examplePath, 'utf8'));
 /** Example in draft status without approval, so content edits do not trip the digest check. */
 const draft = () => {
@@ -158,5 +158,33 @@ describe('approval', () => {
     const m = draft();
     m.openQuestions[0].blocking = true;
     expect(run(m).ok).toBe(true);
+  });
+
+  it('rejects covers beyond the number of guarantees', () => {
+    const m = draft();
+    m.contracts[0].scenarios[0].covers = [99];
+    expect(run(m).issues.join()).toContain('covers guarantee 99');
+  });
+
+  it('warns about guarantees with no covering scenario once covers is used', () => {
+    const m = draft();
+    const c = m.contracts[0];
+    c.guarantees = ['one', 'two'];
+    c.scenarios[0].covers = [1];
+    const r = run(m);
+    expect(r.ok).toBe(true);
+    expect(r.warnings.join()).toContain('guarantee(s) 2 have no covering scenario');
+  });
+
+  it('warns when an added or modified component has no contract', () => {
+    const m = draft();
+    m.components.push({ id: 'orphan', name: 'Orphan', kind: 'module', change: 'add', responsibility: 'x', location: 'a/b.ts', stubs: [] });
+    expect(run(m).warnings.join()).toContain('"orphan" has no contract');
+  });
+
+  it('warns when no allowed edges are declared', () => {
+    const m = draft();
+    m.edges = m.edges.filter((e: { rule?: string }) => e.rule === 'forbidden');
+    expect(run(m).warnings.join()).toContain('no allowed edges declared');
   });
 });

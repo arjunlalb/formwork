@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { computeDigest } from './digest';
-import { ChangeManifest } from './schema/manifest';
+import { Formwork } from './schema/manifest';
 
 export interface Issue {
   path: string;
@@ -14,7 +14,7 @@ export const REVIEW_SIZE_WARN = 40;
 const LOCKED = ['approved', 'implementing', 'implemented'];
 
 /** Every id in the manifest, with where it was declared. Used to catch duplicates and dangling refs. */
-function collectIds(m: ChangeManifest) {
+function collectIds(m: Formwork) {
   const seen = new Map<string, string>();
   const dups: Issue[] = [];
   const add = (id: string | undefined, path: string) => {
@@ -40,7 +40,7 @@ function collectIds(m: ChangeManifest) {
 }
 
 /** Number of things a human has to look at. Used for the size warning. */
-export function reviewSize(m: ChangeManifest): number {
+export function reviewSize(m: Formwork): number {
   return (
     m.components.length + m.edges.length + m.contracts.length + m.stateMachines.length + m.invariants.length +
     m.decisions.length + m.risks.length + m.migrations.length + m.assumptions.length + m.openQuestions.length +
@@ -49,7 +49,7 @@ export function reviewSize(m: ChangeManifest): number {
 }
 
 /** Structural cross-reference checks. Pure: no filesystem. Returns blocking issues and non-blocking warnings. */
-export function crossCheck(m: ChangeManifest): { issues: Issue[]; warnings: Issue[] } {
+export function crossCheck(m: Formwork): { issues: Issue[]; warnings: Issue[] } {
   const issues: Issue[] = [];
   const warnings: Issue[] = [];
   const { seen, dups } = collectIds(m);
@@ -79,7 +79,31 @@ export function crossCheck(m: ChangeManifest): { issues: Issue[]; warnings: Issu
       issues.push({ path: `contracts[${i}]`, message: `"${label}" declares behavior but has no scenarios` });
     if (c.errors.length > c.scenarios.filter((s) => s.kind === 'error').length)
       issues.push({ path: `contracts[${i}]`, message: `"${label}" has ${c.errors.length} error behaviors but fewer error scenarios` });
+
+    const covered = new Set<number>();
+    c.scenarios.forEach((s, j) =>
+      (s.covers ?? []).forEach((n) => {
+        if (n > c.guarantees.length)
+          issues.push({ path: `contracts[${i}].scenarios[${j}].covers`, message: `"${s.id}" covers guarantee ${n} but "${label}" has ${c.guarantees.length}` });
+        else covered.add(n);
+      }),
+    );
+    const anyCovers = c.scenarios.some((s) => s.covers !== undefined);
+    const uncovered = c.guarantees.map((_, k) => k + 1).filter((n) => !covered.has(n));
+    if (anyCovers && uncovered.length > 0)
+      warnings.push({ path: `contracts[${i}]`, message: `"${label}" guarantee(s) ${uncovered.join(', ')} have no covering scenario` });
+    if (!anyCovers && c.guarantees.length > 0 && c.scenarios.length > 0)
+      warnings.push({ path: `contracts[${i}]`, message: `"${label}" has no scenario \`covers\`; cannot tell which guarantees are exemplified` });
   });
+
+  const contractedComponents = new Set(m.contracts.map((c) => c.component));
+  const machineComponents = new Set(m.stateMachines.map((s) => s.component));
+  m.components.forEach((c, i) => {
+    if (c.change !== 'remove' && !contractedComponents.has(c.id) && !machineComponents.has(c.id))
+      warnings.push({ path: `components[${i}]`, message: `${c.change} component "${c.id}" has no contract or state machine, so no scenarios will be derived for it` });
+  });
+  if (m.components.length > 1 && !m.edges.some((e) => e.rule === 'allowed'))
+    warnings.push({ path: 'edges', message: 'no allowed edges declared; the intended dependencies between components are not shown' });
 
   m.stateMachines.forEach((s, i) => {
     needComponent(s.component, `stateMachines[${i}].component`);
@@ -131,7 +155,7 @@ export function crossCheck(m: ChangeManifest): { issues: Issue[]; warnings: Issu
 }
 
 /** Filesystem checks: stub files exist and export the named symbols (textual check; verify step does the real one). */
-export function checkStubs(m: ChangeManifest, manifestDir: string): Issue[] {
+export function checkStubs(m: Formwork, manifestDir: string): Issue[] {
   const issues: Issue[] = [];
   m.components.forEach((c, i) =>
     c.stubs.forEach((f) => {
@@ -149,11 +173,11 @@ export function checkStubs(m: ChangeManifest, manifestDir: string): Issue[] {
 }
 
 export type ValidationResult =
-  | { ok: true; manifest: ChangeManifest; warnings: Issue[] }
+  | { ok: true; manifest: Formwork; warnings: Issue[] }
   | { ok: false; issues: Issue[]; warnings: Issue[] };
 
 export function validateManifest(json: unknown, opts: { manifestDir?: string } = {}): ValidationResult {
-  const parsed = ChangeManifest.safeParse(json);
+  const parsed = Formwork.safeParse(json);
   if (!parsed.success)
     return { ok: false, warnings: [], issues: parsed.error.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message })) };
   const { issues, warnings } = crossCheck(parsed.data);

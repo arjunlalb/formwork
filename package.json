@@ -1,7 +1,7 @@
 {
-  "name": "change-manifest",
+  "name": "formwork",
   "version": "0.1.0",
-  "description": "Schema for design-level change manifests: component boundaries, edges, contracts, scenarios. Types/signatures live in code stubs; the manifest holds everything else.",
+  "description": "Design-level change specs (formworks): component boundaries, edges, contracts, scenarios. Types and signatures live in code stubs; the manifest holds everything else.",
   "type": "module",
   "main": "./src/index.ts",
   "scripts": {

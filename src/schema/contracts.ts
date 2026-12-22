@@ -16,6 +16,11 @@ export const Scenario = z
     when: z.string().min(1).describe('The action under test.'),
     then: z.string().min(1).describe('Observable outcome at the contract level; do not assert on internals.'),
     level: TestLevel.default('unit'),
+    /** 1-based positions in the contract's `guarantees` that this scenario demonstrates. */
+    covers: z
+      .array(z.number().int().positive())
+      .optional()
+      .describe('1-based positions of the contract guarantees this scenario demonstrates. Lets reviewers see which guarantees have no example. Omit for scenarios that only cover a declared error.'),
     /** Test-plan weight; omit for default. */
     priority: z.enum(['high', 'normal', 'low']).optional().describe('Test-plan weight. Omit for normal.'),
   })

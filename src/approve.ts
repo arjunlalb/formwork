@@ -1,5 +1,5 @@
 import { computeDigest } from './digest';
-import { ChangeManifest } from './schema/manifest';
+import { Formwork } from './schema/manifest';
 import { validateManifest, type Issue } from './validate';
 
 /**
@@ -12,7 +12,7 @@ export function approveManifest(
   opts: { manifestDir?: string; at?: string } = {},
 ): { ok: true; manifest: Record<string, unknown>; warnings: Issue[] } | { ok: false; issues: Issue[] } {
   const draft = { ...raw, status: 'approved', approval: { by, at: opts.at ?? new Date().toISOString(), digest: 'pending' } };
-  const parsed = ChangeManifest.safeParse(draft);
+  const parsed = Formwork.safeParse(draft);
   if (!parsed.success)
     return { ok: false, issues: parsed.error.issues.map((i) => ({ path: i.path.join('.') || '(root)', message: i.message })) };
   const digest = computeDigest(parsed.data);

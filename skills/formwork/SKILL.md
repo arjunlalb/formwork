@@ -1,11 +1,11 @@
 ---
-name: change-manifest
+name: formwork
 description: Use BEFORE implementing any change that spans multiple files/modules, adds or alters an exported interface, public API, service or component boundary, or makes a hard-to-reverse architectural decision; also when asked to write a plan for such work. Produces a reviewable design record (code stubs for types/signatures + a schema-validated manifest of boundaries, edges, contracts, scenarios, decisions) that is approved by the user before any implementation, and that drives test-first implementation. Skip for single-file edits, local bugfixes, in-module refactors, docs and test-only changes.
 ---
 
-# change-manifest
+# formwork
 
-A design record that sits between **plan** and **code**. Types and signatures live as real code **stubs**; everything else (boundaries, allowed/forbidden edges, behavior, scenarios, decisions) lives in a validated `*.change.json` manifest. The user reviews the manifest and stubs *before* implementation; tests are derived from its scenarios.
+A design record that sits between **plan** and **code**. Types and signatures live as real code **stubs**; everything else (boundaries, allowed/forbidden edges, behavior, scenarios, decisions) lives in a validated `*.formwork.json` manifest. The user reviews the manifest and stubs *before* implementation; tests are derived from its scenarios.
 
 ## When to use it
 
@@ -23,11 +23,11 @@ Do NOT use it for: single-file edits, bugfixes within one module, behavior-prese
 
 1. **Explore first.** Read the code the change touches. Do not design from assumptions.
 2. **Create the record** in the *target repo* at `docs/changes/<id>/` (use the repo's existing docs location if it clearly has a convention, and say so):
-   - `<id>.change.json` — start from `template.change.json` in this skill's folder.
+   - `<id>.formwork.json` — start from `template.formwork.json` in this skill's folder.
    - `stubs/*.ts` (or the repo's language) — the real types/interfaces/signatures as compilable declarations (`export interface …`, `export declare function …`). No implementations. Document signatures with JSDoc here, not in the manifest.
-3. **Validate**: run `scripts/validate.sh docs/changes/<id>/<id>.change.json` from this skill's folder. Fix every issue; do not edit the validator to pass. Read the warnings: a size warning means split the change.
+3. **Validate**: run `scripts/validate.sh docs/changes/<id>/<id>.formwork.json` from this skill's folder. Fix every issue; do not edit the validator to pass. Read the warnings: a size warning means split the change.
 4. **Typecheck the stubs** with the target repo's compiler (or at least confirm they parse). Stubs are not wired into the build.
-5. **Set `status: "in-review"` and STOP.** Present the review summary (below) and ask the user to approve. Do not write implementation code or tests-against-real-code until the user explicitly approves.
+5. **Set `status: "in-review"` and STOP.** Run `scripts/render.sh <manifest>` to produce a self-contained `<id>.formwork.html` next to it, and point the user at that page. Present the review summary (below) and ask the user to approve. Do not write implementation code or tests-against-real-code until the user explicitly approves.
 6. **On the user's explicit yes**, run `scripts/approve.sh <manifest> "<user's name>"`. It sets `status: approved` and records a content digest. Never run it without that yes, never write the `approval` block by hand.
 7. **Derive the test plan** from the manifest and write tests first, against the stubs (red). Rules below.
 8. **Implement** until green. You may set `status: "implementing"` (status is not part of the digest). Work slice by slice; each component's contracts are its definition of done.
@@ -49,7 +49,7 @@ The manifest should be reviewable in about ten minutes. Include something only i
 - **Unknowns go in `openQuestions`**, not guessed. `blocking: true` questions must be resolved before approval.
 - **Stable ids** only where something refers to the item. Prefix per change (e.g. `JA-S1`); scenario ids appear in test names.
 - Too big to review in ten minutes, or the validator warns about size? **Split into two manifests.**
-- See `examples/join-advisor/` in the change-manifest repo for a filled example, and `reference.md` here for field meanings.
+- See `examples/join-advisor/` in the formwork repo for a filled example, and `reference.md` here for field meanings.
 
 ## Review summary to show the user (step 5)
 

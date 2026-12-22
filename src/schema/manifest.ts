@@ -39,7 +39,7 @@ export const Approval = z
   })
   .describe('Record of human approval. Written by the approve command, never by hand.');
 
-export const ChangeManifest = z
+export const Formwork = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION).describe('Version of this schema the manifest was written against.'),
     id: Id.describe('Id of this change; also names its docs folder and file.'),
@@ -72,4 +72,4 @@ export const ChangeManifest = z
   .describe(
     'Design-level record of a multi-file change: boundaries, contracts and scenarios. Types and signatures live in code stubs referenced from here. Keep it reviewable in about ten minutes; if not, split the change.',
   );
-export type ChangeManifest = z.infer<typeof ChangeManifest>;
+export type Formwork = z.infer<typeof Formwork>;

@@ -6,3 +6,4 @@ export * from './schema/manifest';
 export * from './validate';
 export * from './digest';
 export * from './approve';
+export * from './render';

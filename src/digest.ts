@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ChangeManifest } from './schema/manifest';
+import type { Formwork } from './schema/manifest';
 
 function stable(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(stable);
@@ -13,7 +13,7 @@ function stable(v: unknown): unknown {
 }
 
 /** sha256 of the parsed manifest, excluding `status` and `approval`, with keys sorted. Formatting-independent. */
-export function computeDigest(m: ChangeManifest): string {
+export function computeDigest(m: Formwork): string {
   const { status: _s, approval: _a, ...content } = m;
   return createHash('sha256').update(JSON.stringify(stable(content))).digest('hex');
 }
